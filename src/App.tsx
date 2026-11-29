@@ -157,6 +157,10 @@ function WeatherDashboard() {
     t.setHours(0, 0, 0, 0);
     return dDate.getTime() === t.getTime();
   });
+  const nowHour = data?.summaryHours.find((h) => {
+    const ms = Date.parse(`${h.time}Z`);
+    return ms <= now && now < ms + 3_600_000;
+  });
   const isNight =
     todayDaily?.sunrise && todayDaily?.sunset
       ? now < new Date(todayDaily.sunrise + 'Z').getTime() ||
@@ -561,6 +565,9 @@ function WeatherDashboard() {
               windDirection={data.current.windDirection}
               windGusts={data.current.windGusts}
               uvIndex={data.airQuality?.uvIndex}
+              direct={nowHour?.directRadiation}
+              diffuse={nowHour?.diffuseRadiation}
+              isDay={nowHour?.isDay}
             />
             <SunEventLine daily={data.daily} now={now} timezone={locationTz} />
 

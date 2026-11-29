@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Cloud, CloudMoon, CloudSun, Moon, Sun } from 'lucide-react';
 import type { SummaryHour } from '../types/weather';
+import { buildTempGeometry, type TempPoint } from '../utils/tempLine';
 import { useLanguage } from '../hooks/useLanguage';
 import {
   buildRainOutlook,
@@ -84,18 +85,64 @@ function SkyMark({ sky, size }: Readonly<{ sky: RainStripHour['sky']; size: numb
   );
 }
 
-function Bars({ hours }: Readonly<{ hours: RainStripHour[] }>) {
+// Temperature line over the bars (geometry in utils/tempLine.ts)
+function TempLine({ hours }: Readonly<{ hours: RainStripHour[] }>) {
+  const g = buildTempGeometry(hours.map((h) => h.temp));
+  if (!g) return null;
+  const label = (p: TempPoint, below: boolean) => (
+    <span
+      className="absolute text-[9px] font-bold leading-none tabular-nums text-amber-200 [text-shadow:0_0_3px_rgba(0,0,0,0.6)] -translate-x-1/2"
+      style={{
+        left: `${Math.min(92, Math.max(8, (p.x / g.n) * 100))}%`,
+        top: `${p.y}%`,
+        transform: `translate(-50%, ${below ? '4px' : 'calc(-100% - 4px)'})`,
+      }}
+    >
+      {Math.round(p.v)}°
+    </span>
+  );
   return (
-    <span className="flex items-end gap-[3px] h-[54px]" aria-hidden="true">
+    <span className="pointer-events-none absolute inset-0" aria-hidden="true">
+      <svg
+        className="absolute inset-0 h-full w-full overflow-visible"
+        viewBox={`0 0 ${g.n} 100`}
+        preserveAspectRatio="none"
+      >
+        {g.paths.map((d) => (
+          <path
+            key={d}
+            d={d}
+            fill="none"
+            stroke="#fcd34d"
+            strokeWidth={1.75}
+            strokeLinejoin="round"
+            strokeLinecap="round"
+            vectorEffect="non-scaling-stroke"
+          />
+        ))}
+      </svg>
+      {label(g.hi, false)}
+      {!g.flat && label(g.lo, true)}
+    </span>
+  );
+}
+
+function Bars({
+  hours,
+  withBars = true,
+}: Readonly<{ hours: RainStripHour[]; withBars?: boolean }>) {
+  return (
+    <span className="relative flex items-end gap-[3px] h-[54px]" aria-hidden="true">
       {hours.map((h, i) => (
         <span
           key={h.ms}
           className={`flex-1 h-full flex flex-col justify-end items-center ${i === 0 ? 'border-l border-white/60 pl-[2px]' : ''}`}
         >
-          <MmLabel h={h} />
-          <Bar h={h} />
+          {withBars && <MmLabel h={h} />}
+          {withBars && <Bar h={h} />}
         </span>
       ))}
+      <TempLine hours={hours} />
     </span>
   );
 }
@@ -262,7 +309,7 @@ export function RainStrip({ hours, now, timezone, onOpenDetails }: Readonly<Prop
           </span>
         ))}
       </span>
-      {!sunOnly && <Bars hours={outlook.hours} />}
+      <Bars hours={outlook.hours} withBars={!sunOnly} />
       <span
         className="mt-0.5 flex gap-[3px] text-[10px] font-semibold opacity-70 tabular-nums"
         aria-hidden="true"

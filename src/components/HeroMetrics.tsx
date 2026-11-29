@@ -1,6 +1,7 @@
-import { Droplets, Sun, Wind } from 'lucide-react';
+import { Droplets, Moon, Sun, SunDim, Wind } from 'lucide-react';
 import { useLanguage } from '../hooks/useLanguage';
 import { getUvInfo, getWindDirection } from '../utils/weatherCodes';
+import { currentLight, formatLux } from '../utils/daylight';
 import { compassIndex, showGusts, uvHeroColor, uvShown } from '../utils/heroMetrics';
 
 interface Props {
@@ -9,6 +10,10 @@ interface Props {
   windDirection: number;
   windGusts: number | null | undefined;
   uvIndex: number | null | undefined;
+  /** Current-hour radiation (W/m²) for the light estimate; omitted = no light item. */
+  direct?: number | null;
+  diffuse?: number | null;
+  isDay?: boolean | null;
 }
 
 const ICON = { size: 15, strokeWidth: 2, 'aria-hidden': true } as const;
@@ -53,6 +58,42 @@ function UvItem({ uv }: Readonly<{ uv: number }>) {
   );
 }
 
+function LightItem({ p }: Readonly<{ p: Props }>) {
+  const { language, t } = useLanguage();
+  const light = currentLight(p.direct, p.diffuse, p.isDay);
+  if (!light) return null;
+  if (light.kind === 'night') {
+    const aria = t('light.now.night.title');
+    return (
+      <>
+        <Divider />
+        <span className={ITEM} aria-label={aria} title={aria}>
+          <Moon {...ICON} />
+          <span aria-hidden="true">{t('light.now.night')}</span>
+        </span>
+      </>
+    );
+  }
+  const value = formatLux(light.lux, language, false);
+  const aria = t('light.now.title')
+    .replace('{v}', value)
+    .replace('{w}', String(Math.round(light.wm2)));
+  const Icon = light.level === 'bright' || light.level === 'very_bright' ? Sun : SunDim;
+  return (
+    <>
+      <Divider />
+      <span
+        className={`${ITEM} ${light.lux >= 10000 ? 'text-amber-200 font-semibold' : ''}`}
+        aria-label={aria}
+        title={aria}
+      >
+        <Icon {...ICON} />
+        <span aria-hidden="true">{value} lux</span>
+      </span>
+    </>
+  );
+}
+
 /** One non-wrapping row of icon + value items: humidity, wind (+ gusts when breezy), UV (hidden at 0). */
 export function HeroMetrics(p: Readonly<Props>) {
   const { t } = useLanguage();
@@ -65,6 +106,7 @@ export function HeroMetrics(p: Readonly<Props>) {
       </span>
       <Divider />
       <WindItem p={p} />
+      <LightItem p={p} />
       {uvShown(p.uvIndex) && (
         <>
           <Divider />

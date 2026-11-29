@@ -410,6 +410,7 @@ export interface RainStripHour {
   hour: number; // local hour at the location
   mm: number | null; // null = no data (never drawn as dry)
   prob: number | null;
+  temp: number | null; // °C; null = missing
   kind: 'rain' | 'snow' | 'freezing' | null; // null = below the precipitation threshold
   sky: 'sun' | 'partly' | 'cloud' | 'moon' | 'moon_partly' | null; // dry sky; null = wet or no data
 }
@@ -497,6 +498,7 @@ export function buildRainOutlook({
       hour: h.hour,
       mm: h.precipitation,
       prob: h.precipProbability,
+      temp: h.temperature,
       kind,
       sky: stripSky(h, kind),
     };
