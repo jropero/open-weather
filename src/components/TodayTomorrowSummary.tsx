@@ -38,6 +38,7 @@ export function TodayTomorrowSummary({
       <Teaser
         highlights={highlights}
         overview={model.overview}
+        light={model.light}
         onOpen={() => dialogRef.current?.showModal()}
       />
 
@@ -81,6 +82,7 @@ export function TodayTomorrowSummary({
               highlights={model.dialogHighlights}
               overview={model.overview}
               extras={model.extras}
+              light={model.light}
             />
           ) : (
             <p className="text-sm text-slate-500">{t('summary.no_data')}</p>

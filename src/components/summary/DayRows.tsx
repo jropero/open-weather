@@ -1,10 +1,13 @@
 import {
   CircleCheck,
+  CloudFog,
   CloudLightning,
   CloudSnow,
   Factory,
   Flower2,
   Snowflake,
+  Sun,
+  SunDim,
   Thermometer,
   ThermometerSnowflake,
   ThermometerSun,
@@ -14,6 +17,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useLanguage } from '../../hooks/useLanguage';
+import { formatLux } from '../../utils/daylight';
 import { getAqiInfo, getPollenLevel, type GustLevel } from '../../utils/weatherCodes';
 import {
   compareFelt,
@@ -29,7 +33,7 @@ import {
 import { fill, fmtRanges, fmtSigned, type Translate } from './format';
 import { TONE_CHIP, type Tone } from './IconChip';
 import { Row } from './Row';
-import type { TodayExtras } from './types';
+import type { SummaryLight, TodayExtras } from './types';
 
 const WIND_TONE: Record<GustLevel, Tone> = {
   breezy: 'teal',
@@ -170,6 +174,35 @@ export function FeltRow({
       />
     );
   return <ComparedFeltRow afterTomorrow={afterTomorrow} cmp={cmp} felt={felt} />;
+}
+
+const LIGHT_ICON: Record<SummaryLight['verdict'], LucideIcon> = {
+  bright: Sun,
+  dim: SunDim,
+  dark: CloudFog,
+};
+const LIGHT_TITLE: Record<SummaryLight['verdict'], string> = {
+  bright: 'light.best',
+  dim: 'light.grey',
+  dark: 'light.dark',
+};
+
+/** Estimated daylight, using the same outlook as the hero's light strip */
+export function LightRow({ light }: Readonly<{ light: SummaryLight }>) {
+  const { t, language } = useLanguage();
+  const { verdict } = light;
+  const bright = verdict === 'bright';
+  const title = bright
+    ? fill(t('light.best'), { r: fmtRanges(light.brightRanges) })
+    : t(LIGHT_TITLE[verdict]);
+  return (
+    <Row
+      icon={LIGHT_ICON[verdict]}
+      tone={bright ? 'amber' : 'slate'}
+      title={title}
+      detail={fill(t('light.peak'), { v: formatLux(light.peakLux, language) })}
+    />
+  );
 }
 
 export function TodayExtraRows({ extras }: Readonly<{ extras: TodayExtras }>) {

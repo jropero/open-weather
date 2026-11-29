@@ -1,11 +1,13 @@
 import { ChevronRight, Umbrella } from 'lucide-react';
 import { useLanguage } from '../../hooks/useLanguage';
+import { formatLux } from '../../utils/daylight';
 import { type DayOverview, type Highlight } from '../../utils/daySummary';
 import { getWeatherInfo } from '../../utils/weatherCodes';
-import { fill } from './format';
+import { fill, fmtRanges } from './format';
 import { TONE_CHIP } from './IconChip';
 import { phraseLines } from './phrases';
 import { teaserVisual } from './teaserVisual';
+import type { SummaryLight } from './types';
 
 const BUTTON =
   'group block w-full max-w-sm mx-auto mb-3 rounded-2xl bg-white/10 border border-white/10 px-3 py-2 text-left text-white shadow-md backdrop-blur-md transition duration-150 hover:bg-white/15 hover:brightness-110 active:scale-[0.99] outline-none focus-visible:ring-2 focus-visible:ring-white/70 motion-reduce:transition-none motion-reduce:active:scale-100';
@@ -59,7 +61,10 @@ function TeaserStrip({ items }: Readonly<{ items: DayOverview[] }>) {
   );
 }
 
-function TeaserHeadline({ highlights }: Readonly<{ highlights: Highlight[] }>) {
+function TeaserHeadline({
+  highlights,
+  lightText,
+}: Readonly<{ highlights: Highlight[]; lightText: string | null }>) {
   const { t, language } = useLanguage();
   const { icon: Icon, tone } = teaserVisual(highlights[0]);
   const [first, ...rest] = phraseLines(highlights, t, language);
@@ -75,6 +80,9 @@ function TeaserHeadline({ highlights }: Readonly<{ highlights: Highlight[] }>) {
         <span className="block text-sm font-bold leading-tight">
           {first ?? t('summary.teaser.none')}
         </span>
+        {lightText && (
+          <span className="block text-sm font-bold leading-tight">{lightText}</span>
+        )}
         {rest.map((line) => (
           <span
             key={line}
@@ -88,20 +96,49 @@ function TeaserHeadline({ highlights }: Readonly<{ highlights: Highlight[] }>) {
   );
 }
 
+const LIGHT_TITLE: Record<SummaryLight['verdict'], string> = {
+  bright: 'light.best',
+  dim: 'light.grey',
+  dark: 'light.dark',
+};
+
+function lightSentence(
+  light: SummaryLight | null,
+  t: (key: string) => string,
+  language: 'es' | 'en',
+) {
+  if (!light) return null;
+  const peak = fill(t('light.peak'), { v: formatLux(light.peakLux, language) });
+  const main =
+    light.verdict === 'bright'
+      ? fill(t('light.best'), { r: fmtRanges(light.brightRanges) })
+      : t(LIGHT_TITLE[light.verdict]);
+  const sentence = `${main} · ${peak}`;
+  return light.day === 'tomorrow' ? fill(t('light.tomorrow'), { s: sentence }) : sentence;
+}
+
 /** Hero teaser: label, the one thing to know, and a 3-day strip — all from the dialog's model */
 export function Teaser({
   highlights,
   overview,
+  light,
   onOpen,
-}: Readonly<{ highlights: Highlight[]; overview: DayOverview[]; onOpen: () => void }>) {
+}: Readonly<{
+  highlights: Highlight[];
+  overview: DayOverview[];
+  light: SummaryLight | null;
+  onOpen: () => void;
+}>) {
   const { t, language } = useLanguage();
   const n = overview.length;
   const key = n === 1 ? 'summary.teaser.label.one' : 'summary.teaser.label';
   const label = n ? fill(t(key), { n }) : t('summary.title');
+  const lightText = lightSentence(light, t, language);
   return (
     <button type="button" onClick={onOpen} aria-haspopup="dialog" className={BUTTON}>
       <span className="sr-only">
         {t('summary.teaser.sr')}: {phraseLines(highlights, t, language).join('. ')}
+        {lightText ? `. ${lightText}` : ''}
       </span>
       <span aria-hidden="true" className="block">
         <span className="flex items-center justify-between text-[10px] font-bold uppercase leading-none tracking-wider text-white/70">
@@ -111,7 +148,7 @@ export function Teaser({
             className="transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
           />
         </span>
-        <TeaserHeadline highlights={highlights} />
+        <TeaserHeadline highlights={highlights} lightText={lightText} />
         <TeaserStrip items={overview} />
       </span>
     </button>

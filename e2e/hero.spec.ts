@@ -67,3 +67,19 @@ test('tapping an alert tile opens the Today & Tomorrow dialog', async ({ page })
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
 });
+
+test('Today & Tomorrow dialog includes the estimated light row', async ({ page }) => {
+  await openDashboard(page);
+  test.skip(
+    !(await page.locator('[data-light-strip]').isVisible()),
+    'No light estimate available right now',
+  );
+
+  await page
+    .locator('button[aria-haspopup="dialog"]')
+    .filter({ hasText: /Hoy y mañana:/ })
+    .click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText(/lux/).first()).toBeVisible();
+});

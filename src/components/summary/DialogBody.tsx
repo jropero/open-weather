@@ -4,16 +4,17 @@ import { DaySection } from './DaySection';
 import { Headline } from './Headline';
 import { NightBand } from './NightBand';
 import { OverviewCards } from './OverviewCards';
-import type { TodayExtras } from './types';
+import type { SummaryLight, TodayExtras } from './types';
 
 interface Props {
   summary: DaySummary;
   highlights: Highlight[];
   overview: DayOverview[];
   extras: TodayExtras;
+  light: SummaryLight | null;
 }
 
-export function DialogBody({ summary, highlights, overview, extras }: Readonly<Props>) {
+export function DialogBody({ summary, highlights, overview, extras, light }: Readonly<Props>) {
   const { t } = useLanguage();
   const code = (day: DayKey) => overview.find((o) => o.day === day)?.weatherCode ?? null;
   const section = (day: DayKey, order: number) => (
@@ -23,6 +24,7 @@ export function DialogBody({ summary, highlights, overview, extras }: Readonly<P
       summary={summary}
       weatherCode={code(day)}
       extras={day === 'today' ? extras : undefined}
+      light={light?.day === day ? light : undefined}
       order={order}
     />
   );

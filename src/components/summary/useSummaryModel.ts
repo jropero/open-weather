@@ -1,5 +1,6 @@
 import type { AirQualityData, WeatherData } from '../../types/weather';
 import type { WakingWindow } from '../../types/weather';
+import { buildLightOutlook } from '../../utils/daylight';
 import {
   buildDaySummary,
   buildOverview,
@@ -8,7 +9,7 @@ import {
   SUMMARY_THRESHOLDS,
   type DaySummary,
 } from '../../utils/daySummary';
-import type { TodayExtras } from './types';
+import type { SummaryLight, TodayExtras } from './types';
 
 const POLLENS: { key: keyof AirQualityData; name: string }[] = [
   { key: 'grassPollen', name: 'grass' },
@@ -71,5 +72,15 @@ export function useSummaryModel({
     aqi,
     pollens: pollens.filter((p) => p.value > SUMMARY_THRESHOLDS.pollenNotable),
   };
-  return { summary, highlights, dialogHighlights, overview, extras };
+  // Same estimate as the hero's light strip, placed in the section for its day
+  const outlook = buildLightOutlook(data.summaryHours, now, data.timezone ?? timezone);
+  const light: SummaryLight | null = outlook
+    ? {
+        day: outlook.day,
+        verdict: outlook.verdict,
+        brightRanges: outlook.brightRanges,
+        peakLux: outlook.peakLux,
+      }
+    : null;
+  return { summary, highlights, dialogHighlights, overview, extras, light };
 }

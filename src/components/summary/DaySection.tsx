@@ -2,9 +2,9 @@ import { useLanguage } from '../../hooks/useLanguage';
 import { getWeatherInfo } from '../../utils/weatherCodes';
 import type { DayKey, DayPart, DaySummary } from '../../utils/daySummary';
 import { cssVar, fmtRange } from './format';
-import { FeltRow, RainWindRows, TodayExtraRows } from './DayRows';
+import { FeltRow, LightRow, RainWindRows, TodayExtraRows } from './DayRows';
 import { getTint } from './weatherTint';
-import type { TodayExtras } from './types';
+import type { SummaryLight, TodayExtras } from './types';
 
 function SectionHeader({
   day,
@@ -39,6 +39,7 @@ export function DaySection({
   summary,
   weatherCode,
   extras,
+  light,
   order,
 }: Readonly<{
   day: DayKey;
@@ -46,6 +47,7 @@ export function DaySection({
   summary: DaySummary;
   weatherCode: number | null;
   extras?: TodayExtras;
+  light?: SummaryLight;
   order: number;
 }>) {
   const { t } = useLanguage();
@@ -64,6 +66,7 @@ export function DaySection({
       >
         <RainWindRows part={part} />
         <FeltRow day={day} part={part} summary={summary} />
+        {light && <LightRow light={light} />}
         {extras && <TodayExtraRows extras={extras} />}
       </ul>
     </section>
