@@ -58,6 +58,10 @@ The human brain and cardiovascular system are highly sensitive to sudden changes
   - **Stacked Visual Range Bars:** Features two high-fidelity visual range sliders:
     1.  **Pressure range** (980–1050 hPa) with a customized green-orange-red color gradient.
     2.  **Relative humidity range** (0%–100%) with a dry-wet blue-green-orange gradient.
+- **🌊 Rhine Water Level, Flow & Forecast — Basel only [NEW]**
+  - Shown below the pressure/air-quality grid when the active location is Basel. Uses the canton's open data: level (`100243`), water temperature + quality (`100046`), discharge (`100089`), flood thresholds (`100244`), turbidity (`100323`) and the hydrological forecast (`100271`).
+  - Prominent current level (m above sea level) and water temperature (°C), a 3 h level-trend chip, and an SVG sparkline. Tabs (1 / 2 / 4 / 7 days) slice the same 7-day series client-side; the range row shows min–max and the change across the selected window.
+  - Discharge in m³/s with the official 1–5 flood-danger badge (next threshold in the tooltip), turbidity in FNU with its change, and a water-quality row (dissolved oxygen, pH, conductivity). A dashed 48 h forecast sparkline (newest model run, IFS / ICON) closes the card. Refreshes every 5 minutes.
 - **📈 Forecast Chart — Daily & Hourly Modes [NEW]**
   - A toggle switches between a **7-day daily** view (centred on TODAY, 3 days past + 3 days ahead) and a **25-hour hourly** view of the next day.
   - The **hourly scrollable card row** shows per-hour: local time (DST-safe UTC parsing), weather icon, temperature, humidity, **wind speed** (teal), and precipitation / snowfall.
@@ -236,6 +240,10 @@ El cerebro humano y el sistema cardiovascular son altamente sensibles a los camb
   - **Barras de Rango Apiladas:** Cuenta con dos barras de rango visual de alta fidelidad:
     1.  **Rango de presión** (980–1050 hPa) con un degradado de color personalizado verde-naranja-rojo.
     2.  **Rango de humedad** (0%–100%) con un degradado para niveles seco-húmedo.
+- **🌊 Nivel, Caudal y Pronóstico del Rin — solo Basilea [NUEVO]**
+  - Se muestra bajo la cuadrícula de presión/calidad del aire cuando la ubicación activa es Basilea. Usa los datos abiertos del cantón: nivel (`100243`), temperatura y calidad del agua (`100046`), caudal (`100089`), umbrales de crecida (`100244`), turbiedad (`100323`) y pronóstico hidrológico (`100271`).
+  - Nivel actual (m sobre el nivel del mar) y temperatura del agua (°C) destacados, chip de tendencia del nivel a 3 h y minigráfico SVG. Las pestañas (1 / 2 / 4 / 7 días) recortan la misma serie de 7 días en el cliente; la fila de rango muestra mín–máx y el cambio en la ventana elegida.
+  - Caudal en m³/s con la insignia oficial de peligro de crecida 1–5 (siguiente umbral en el tooltip), turbiedad en FNU con su cambio y una fila de calidad del agua (oxígeno disuelto, pH, conductividad). Un minigráfico discontinuo cierra la tarjeta con el pronóstico a 48 h (última pasada del modelo, IFS / ICON). Se actualiza cada 5 minutos.
 - **📈 Gráfico de Pronóstico — Modos Diario y Por Horas [NUEVO]**
   - Un selector alterna entre la vista **diaria de 7 días** (centrada en HOY, 3 días pasados + 3 futuros) y la vista **horaria de 25 horas**.
   - La **fila desplazable de tarjetas horarias** muestra por hora: hora local (parseada como UTC para compatibilidad con el cambio horario), icono del tiempo, temperatura, humedad, **velocidad del viento** (turquesa) [NUEVO] y precipitación / nieve.

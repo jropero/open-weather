@@ -14,6 +14,7 @@ import {
 import { getNightType, getFrostType, getWindAlert } from './utils/heroAlerts';
 import { AlertBadges } from './components/AlertBadges';
 import { AirQualityCard } from './components/AirQualityCard';
+import { RhineWidget } from './components/RhineWidget';
 import { StaleDataBanner } from './components/StaleDataBanner';
 import WeatherSvgEffects from './components/WeatherSvgEffects';
 import { RAIN_INTENSITY, generateWeatherParticles } from './utils/weatherParticles';
@@ -708,6 +709,9 @@ function WeatherDashboard() {
             />
           )}
         </div>
+
+        {/* Rhine water level — Basel only (Open Data Basel-Stadt) */}
+        {currentLocation.id === 'basel' && <RhineWidget timezone={locationTz} />}
 
         {/* Daily Forecast and Chart */}
         <DailyForecast
