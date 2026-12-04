@@ -203,7 +203,7 @@ export function makePoint(time: number, members: (number | null)[]): EnsemblePoi
   return { time, members, stats: valid.length ? computeStats(valid) : null };
 }
 
-function localDayKeyFormatter(timeZone?: string): Intl.DateTimeFormat {
+export function localDayKeyFormatter(timeZone?: string): Intl.DateTimeFormat {
   try {
     return new Intl.DateTimeFormat('en-CA', { timeZone });
   } catch {

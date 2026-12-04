@@ -482,3 +482,14 @@ html {
     animation: none;
   }
 }
+
+/* Next-15-days summary (inside the Long-Range Outlook card): one soft fade/rise on mount */
+.summary-rise-inline {
+  animation: summary-rise 240ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .summary-rise-inline {
+    animation: none;
+  }
+}

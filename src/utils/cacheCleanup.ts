@@ -28,6 +28,7 @@ export function purgeStaleCache() {
       } else if (
         key?.startsWith('seasonal_cache_') ||
         key?.startsWith('ensemble_cache_') ||
+        key?.startsWith('ensemble_daily_') ||
         key?.startsWith('climate_hist_')
       ) {
         // One entry per visited location (incl. custom ones) — drop those older than a day

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { CalendarRange, Smartphone } from 'lucide-react';
 import type { Location, SeasonalPeriod } from '../types/weather';
 import { useLanguage } from '../hooks/useLanguage';
@@ -10,12 +10,14 @@ import { Segmented } from './ui/Segmented';
 import { VARS, type SingleVarMeta, type Tab } from './ensemble/chartParts';
 import { CombinedBody } from './ensemble/CombinedBody';
 import { SingleBody } from './ensemble/SingleBody';
-import { ensembleDaysInWeek } from '../utils/ensembleStats';
+import { ENSEMBLE_DAYS, ensembleDaysInWeek } from '../utils/ensembleStats';
 
 interface Props {
   location: Location;
   /** Every EC46 week of the outlook (the ones overlapping the ensemble window are used). */
   weeks: SeasonalPeriod[];
+  /** Day of the window (0 = today) to bring into view in the sideways-scrolling portrait chart. */
+  focusDay?: number | null;
   onClose: () => void;
 }
 
@@ -46,12 +48,14 @@ function RangeBody({
   location,
   weeks,
   portrait,
+  focusDay,
 }: {
   tab: Tab;
   meta: SingleVarMeta | undefined;
   location: Location;
   weeks: SeasonalPeriod[];
   portrait: boolean;
+  focusDay: number | null;
 }) {
   const common = { location, weekStart: null, weeks, chartHeight: CHART_HEIGHT, range: true };
   const body =
@@ -62,14 +66,34 @@ function RangeBody({
     );
   if (!portrait) return body;
   // Forced portrait scrolls sideways instead of squeezing 360 hourly points
+  return <PortraitScroller focusDay={focusDay}>{body}</PortraitScroller>;
+}
+
+const SCROLLER_MIN_WIDTH = 720;
+
+function PortraitScroller({
+  focusDay,
+  children,
+}: {
+  focusDay: number | null;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  // Centre the tapped day (the chart spans ENSEMBLE_DAYS evenly across the scroller)
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || focusDay === null) return;
+    const x = ((focusDay + 0.5) / ENSEMBLE_DAYS) * SCROLLER_MIN_WIDTH - el.clientWidth / 2;
+    el.scrollLeft = Math.max(0, x);
+  }, [focusDay]);
   return (
-    <div className="overflow-x-auto">
-      <div style={{ minWidth: 720 }}>{body}</div>
+    <div ref={ref} className="overflow-x-auto">
+      <div style={{ minWidth: SCROLLER_MIN_WIDTH }}>{children}</div>
     </div>
   );
 }
 
-export function EnsembleRangeView({ location, weeks, onClose }: Props) {
+export function EnsembleRangeView({ location, weeks, focusDay = null, onClose }: Props) {
   const { t } = useLanguage();
   const now = useNow();
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -156,6 +180,7 @@ export function EnsembleRangeView({ location, weeks, onClose }: Props) {
             weeks={rangeWeeks}
             meta={activeMeta}
             portrait={squeezed}
+            focusDay={focusDay}
           />
         )}
       </div>

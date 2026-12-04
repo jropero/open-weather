@@ -37,6 +37,7 @@ import { Card } from './ui/Card';
 import { CardHeader } from './ui/CardHeader';
 import { Segmented } from './ui/Segmented';
 import { SeasonalAttribution } from './SeasonalAttribution';
+import { FifteenDaySummary } from './fifteen/FifteenDaySummary';
 
 // Drill-down dialogs load on first tap (own chunks)
 const EnsembleDetailView = lazy(() =>
@@ -48,6 +49,8 @@ const EnsembleRangeView = lazy(() =>
 const ClimateDetailView = lazy(() =>
   import('./ClimateDetailView').then((m) => ({ default: m.ClimateDetailView })),
 );
+
+const NO_WEEKS: SeasonalPeriod[] = [];
 
 type Tier = 'weeks' | 'months' | 'seasons';
 
@@ -94,6 +97,8 @@ export function LongRangeOutlook({ location }: LongRangeOutlookProps) {
     variable: SeasonalVariable;
   } | null>(null);
   const [rangeOpen, setRangeOpen] = useState(false);
+  // Day (0 = today) the 15-day view scrolls to when opened from the summary strip
+  const [rangeFocus, setRangeFocus] = useState<number | null>(null);
   const [climateTarget, setClimateTarget] = useState<{ period: SeasonalPeriod } | null>(null);
 
   const locale = language === 'en' ? 'en-GB' : 'es-ES';
@@ -403,7 +408,10 @@ export function LongRangeOutlook({ location }: LongRangeOutlookProps) {
           <div className="flex justify-end mb-2">
             <button
               type="button"
-              onClick={() => setRangeOpen(true)}
+              onClick={() => {
+                setRangeFocus(null);
+                setRangeOpen(true);
+              }}
               aria-haspopup="dialog"
               title={t('ensemble.range.open.title')}
               className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold transition-colors ${PILL_BUTTON.sky}`}
@@ -492,6 +500,7 @@ export function LongRangeOutlook({ location }: LongRangeOutlookProps) {
           <EnsembleRangeView
             location={location}
             weeks={outlook.weeks}
+            focusDay={rangeFocus}
             onClose={() => setRangeOpen(false)}
           />
         )}
@@ -527,6 +536,21 @@ export function LongRangeOutlook({ location }: LongRangeOutlookProps) {
 
         {expanded && (
           <>
+            <FifteenDaySummary
+              latitude={location.latitude}
+              longitude={location.longitude}
+              timeZone={location.timezone}
+              weeks={outlook?.weeks ?? NO_WEEKS}
+              onOpenDay={
+                outlook
+                  ? (i) => {
+                      setRangeFocus(i);
+                      setRangeOpen(true);
+                    }
+                  : undefined
+              }
+            />
+
             {/* Tier switcher */}
             <Segmented
               value={tier}
