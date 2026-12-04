@@ -25,12 +25,19 @@ const CHIP_TONE: Record<ChipTone, string> = {
   neutral: 'bg-slate-50 font-medium text-slate-500',
 };
 
+const CHIP_SIZE = {
+  sm: 'px-2 py-0.5 text-[10px]',
+  xs: 'px-1.5 py-0.5 text-[8px] leading-none',
+};
+
 interface ChipProps {
   tone?: ChipTone;
   /** Overrides the tone colours (e.g. level classes coming from the scientific utils). */
   colorClass?: string;
   title?: string;
   className?: string;
+  /** `xs` is for tiny badges in dense rows (hourly cards, daily columns). */
+  size?: 'sm' | 'xs';
   children: ReactNode;
 }
 
@@ -40,12 +47,13 @@ export function Chip({
   colorClass,
   title,
   className = '',
+  size = 'sm',
   children,
 }: Readonly<ChipProps>) {
   return (
     <span
       title={title}
-      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${colorClass ?? CHIP_TONE[tone]} ${className}`.trim()}
+      className={`inline-flex items-center gap-1 rounded-full font-bold ${CHIP_SIZE[size]} ${colorClass ?? CHIP_TONE[tone]} ${className}`.trim()}
     >
       {children}
     </span>

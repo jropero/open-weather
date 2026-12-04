@@ -1,3 +1,4 @@
+import { formatDecimal, localizeDecimal } from '../utils/format';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { DailyWeather, HourlyWeather } from '../types/weather';
 
@@ -28,9 +29,15 @@ import {
   useYAxisScale,
   usePlotArea,
 } from 'recharts';
+import { Brain, Clock, Snowflake, Umbrella } from 'lucide-react';
 import { precipLabels } from '../utils/chartLabels';
+import { CHART_COLORS } from '../constants/chartColors';
+import { Card } from './ui/Card';
+import { CardHeader } from './ui/CardHeader';
+import { Chip } from './ui/Chip';
+import { Segmented } from './ui/Segmented';
 import type { XAxisTickContentProps } from 'recharts';
-import { useLanguage } from '../hooks/useLanguage';
+import { useLanguage, type Language } from '../hooks/useLanguage';
 import { useNow } from '../hooks/useNow';
 
 interface DailyForecastProps {
@@ -81,11 +88,18 @@ function SelectionMarker({ index, pressure }: { index: number; pressure: number 
           x2={x}
           y1={plot.y}
           y2={plot.y + plot.height}
-          stroke="#ffffff"
-          strokeOpacity={0.6}
+          stroke={CHART_COLORS.marker}
+          strokeOpacity={0.8}
           strokeWidth={1}
         />
-        <circle cx={x} cy={y} r={5} fill="#f87171" stroke="#ffffff" strokeWidth={2} />
+        <circle
+          cx={x}
+          cy={y}
+          r={5}
+          fill={CHART_COLORS.selection}
+          stroke="#ffffff"
+          strokeWidth={2}
+        />
       </g>
     </ZIndexLayer>
   );
@@ -98,23 +112,23 @@ const CHART_MARGIN = { top: 20, right: 0, left: 0, bottom: 0 };
 const PERCENT_DOMAIN: [number, number] = [0, 100];
 const PRECIP_DOMAIN: [number, string] = [0, 'dataMax + 15'];
 const WIND_DOMAIN: [number, string] = [0, 'dataMax + 10'];
-const TEMP_TICK_STYLE = { fill: '#94a3b8', fontSize: 10, fontWeight: 600 };
+const TEMP_TICK_STYLE = { fill: CHART_COLORS.axis, fontSize: 10, fontWeight: 600 };
 
 // Series colours (same hue family as the detail panel and hourly cards, softened like the outlook chart)
-const PRESSURE_COLOR = '#f87171';
-const TEMP_COLOR = '#fcd34d';
-const RAIN_COLOR = '#a5b4fc';
-const HUMIDITY_COLOR = '#c4b5fd';
-const WIND_COLOR = '#38bdf8';
-const DAY_SEPARATOR = 'rgba(255,255,255,0.08)';
+const PRESSURE_COLOR = CHART_COLORS.pressure;
+const TEMP_COLOR = CHART_COLORS.temperature;
+const RAIN_COLOR = CHART_COLORS.rain;
+const HUMIDITY_COLOR = CHART_COLORS.humidity;
+const WIND_COLOR = CHART_COLORS.wind;
+const DAY_SEPARATOR = CHART_COLORS.grid;
 
 // Rain amount above each bar (see precipLabels); hourly bars are too narrow to label every one
 const HOURLY_LABEL_RADIUS = 2;
 const PRECIP_LABEL_STYLE = {
-  fill: '#c7d2fe',
+  fill: CHART_COLORS.rainText,
   fontSize: 9,
   fontWeight: 600,
-  stroke: '#0f172a',
+  stroke: '#ffffff',
   strokeWidth: 3,
   paintOrder: 'stroke' as const,
 };
@@ -263,8 +277,11 @@ export function DailyForecast({ daily, hourly, timezone }: DailyForecastProps) {
       chartData.map((d) => d.precip),
       viewMode === 'daily' ? 0 : HOURLY_LABEL_RADIUS,
     );
-    return chartData.map((d, i) => ({ ...d, precipLabel: labels[i] }));
-  }, [chartData, viewMode]);
+    return chartData.map((d, i) => ({
+      ...d,
+      precipLabel: localizeDecimal(labels[i], language),
+    }));
+  }, [chartData, viewMode, language]);
 
   // Axis domains and ticks are memoized too (new arrays would also re-create the series, see above)
   const { pressureDomain, tempDomain, tempTicks } = useMemo(() => {
@@ -331,7 +348,7 @@ export function DailyForecast({ daily, hourly, timezone }: DailyForecastProps) {
       if (viewMode === 'daily') {
         const d = dailyChartData[idx];
         if (!d) return <g />;
-        const fill = d.isToday ? '#ffffff' : '#94a3b8';
+        const fill = d.isToday ? CHART_COLORS.axisStrong : CHART_COLORS.axis;
         return (
           <text
             x={x}
@@ -364,7 +381,7 @@ export function DailyForecast({ daily, hourly, timezone }: DailyForecastProps) {
           textAnchor={anchor}
           fontSize={10}
           fontWeight={isNow || isMidnight ? 800 : 600}
-          fill={isNow || isMidnight ? '#e2e8f0' : '#94a3b8'}
+          fill={isNow || isMidnight ? CHART_COLORS.axisStrong : CHART_COLORS.axis}
         >
           {tickLabel}
         </text>
@@ -381,7 +398,7 @@ export function DailyForecast({ daily, hourly, timezone }: DailyForecastProps) {
       <>
         <defs>
           <linearGradient id="colorPressure" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={PRESSURE_COLOR} stopOpacity={0.18} />
+            <stop offset="0%" stopColor={PRESSURE_COLOR} stopOpacity={0.15} />
             <stop offset="100%" stopColor={PRESSURE_COLOR} stopOpacity={0} />
           </linearGradient>
         </defs>
@@ -432,13 +449,13 @@ export function DailyForecast({ daily, hourly, timezone }: DailyForecastProps) {
             yAxisId="humidity"
             x1={0}
             x2={pastCount - 1}
-            fill="#ffffff"
-            fillOpacity={0.05}
+            fill={CHART_COLORS.axis}
+            fillOpacity={0.08}
             stroke="none"
             label={{
               value: t('chart.past'),
               position: 'insideTopLeft',
-              fill: '#94a3b8',
+              fill: CHART_COLORS.axis,
               fontSize: 9,
               fontWeight: 700,
             }}
@@ -454,7 +471,7 @@ export function DailyForecast({ daily, hourly, timezone }: DailyForecastProps) {
           <ReferenceLine
             x={nowHourIdx}
             yAxisId="humidity"
-            stroke="rgba(255,255,255,0.45)"
+            stroke={CHART_COLORS.marker}
             strokeDasharray="2 3"
           />
         )}
@@ -463,13 +480,13 @@ export function DailyForecast({ daily, hourly, timezone }: DailyForecastProps) {
         <ReferenceLine
           yAxisId="pressure"
           y={1013}
-          stroke="#e2e8f0"
+          stroke={CHART_COLORS.normal}
           strokeWidth={1.25}
           strokeDasharray="5 4"
           label={{
             value: `1013 hPa ${t('chart.normal')}`,
             position: 'insideBottomLeft',
-            fill: '#e2e8f0',
+            fill: CHART_COLORS.normalText,
             fontSize: 9,
             fontWeight: 600,
           }}
@@ -480,7 +497,7 @@ export function DailyForecast({ daily, hourly, timezone }: DailyForecastProps) {
           yAxisId="precip"
           dataKey="precip"
           fill={RAIN_COLOR}
-          fillOpacity={0.6}
+          fillOpacity={0.7}
           isAnimationActive={false}
           activeBar={false}
         >
@@ -617,189 +634,69 @@ export function DailyForecast({ daily, hourly, timezone }: DailyForecastProps) {
   const hourlyTitle = isEn ? '24-Hour Forecast' : 'Pronóstico por Horas';
   const sectionTitle = viewMode === 'daily' ? t('title.daily_forecast') : hourlyTitle;
 
-  return (
-    <section className="bg-slate-900/60 backdrop-blur-md rounded-3xl py-5 px-0.5 sm:p-6 shadow-xl mt-4 overflow-hidden text-white border border-slate-700/50">
-      {/* Title & View Switcher */}
-      <div className="flex justify-between items-center mb-6 px-4">
-        <h3 className="text-sm uppercase tracking-wider opacity-90 font-semibold">
-          {sectionTitle}
-        </h3>
+  const viewOptions = [
+    { value: 'daily' as const, label: isEn ? 'Daily' : 'Diario' },
+    { value: 'hourly' as const, label: isEn ? 'Hourly' : 'Por Horas' },
+  ];
 
-        <div className="bg-white/10 p-0.5 rounded-full flex gap-1 border border-white/5 backdrop-blur-md">
-          <button
-            onClick={() => switchView('daily')}
-            className={`px-3.5 py-1 rounded-full text-xs font-bold transition-all duration-300 ${viewMode === 'daily' ? 'bg-white text-slate-900 shadow-md' : 'text-white hover:bg-white/5'}`}
-          >
-            {isEn ? 'Daily' : 'Diario'}
-          </button>
-          <button
-            onClick={() => switchView('hourly')}
-            className={`px-3.5 py-1 rounded-full text-xs font-bold transition-all duration-300 ${viewMode === 'hourly' ? 'bg-white text-slate-900 shadow-md' : 'text-white hover:bg-white/5'}`}
-          >
-            {isEn ? 'Hourly' : 'Por Horas'}
-          </button>
-        </div>
-      </div>
+  return (
+    <Card tint="indigo" className="overflow-hidden">
+      <CardHeader icon={Clock} tint="indigo" title={sectionTitle} />
+      <Segmented
+        value={viewMode}
+        options={viewOptions}
+        onChange={switchView}
+        ariaLabel={sectionTitle}
+        tint="indigo"
+      />
 
       {/* Top row: Daily (Columns) vs Hourly (Scrollable list) */}
       {viewMode === 'daily' ? (
-        <div className="flex justify-between w-full px-0 mb-2">
-          {chartData.map((d, idx) => {
-            const { icon: Icon, label } = getWeatherInfo(d.weatherCode, language);
-            const comfort =
-              d.temp < 10
-                ? getWindChillIndex(d.temp, d.wind, language)
-                : getThomsDiscomfortIndex(d.temp, d.humidity, language);
-            const deltaAlert = getPressureDeltaAlert(d.deltaP, language);
-
-            return (
-              <div key={idx} className="flex flex-col items-center flex-1 px-0.5">
-                <div title={label}>
-                  <Icon size={22} className="text-white drop-shadow-md mb-2" />
-                </div>
-                <span
-                  className="text-[10px] font-bold text-red-400 drop-shadow-md leading-tight whitespace-nowrap"
-                  title={`${t('label.pressure')} (hPa)`}
-                >
-                  {d.pressure} hPa
-                </span>
-                <span
-                  className="text-[10px] font-bold text-amber-300 drop-shadow-md leading-tight whitespace-nowrap"
-                  title={`${t('label.temp')} (°C)`}
-                >
-                  {d.temp}°C
-                </span>
-                <span
-                  className="text-[10px] font-bold text-sky-300 drop-shadow-md leading-tight whitespace-nowrap"
-                  title={`${t('label.humidity')} (%)`}
-                >
-                  {d.humidity}%
-                </span>
-                <span
-                  className="text-[10px] font-bold text-teal-300 drop-shadow-md leading-tight whitespace-nowrap"
-                  title={`${t('label.wind')} (km/h)`}
-                >
-                  {d.wind} km/h
-                </span>
-                <span
-                  className="text-[10px] font-bold text-indigo-300 drop-shadow-md leading-tight whitespace-nowrap"
-                  title={`${t('label.rain')} (mm)`}
-                >
-                  {d.precip} mm
-                </span>
-
-                {/* Índice de Incomodidad de Thom / Wind Chill */}
-                <div
-                  className={`mt-1.5 px-1 py-0.5 rounded text-[8px] font-bold uppercase tracking-wider ${comfort.bgClass} ${comfort.bgClass.includes('text-white') ? '' : 'text-slate-900'} shadow-sm text-center leading-none`}
-                  title={`${t('label.fatigue_calc')}: ${comfort.label}`}
-                >
-                  {comfort.shortLabel}
-                </div>
-
-                {/* Alerta Delta P */}
-                <div
-                  className={`mt-1 px-0.5 py-0.5 rounded text-[7px] font-bold uppercase tracking-wider ${deltaAlert.bgClass} shadow-sm text-center leading-tight flex flex-col`}
-                  title={`Variación de presión en 24h: ${deltaAlert.detail}`}
-                >
-                  <span>{deltaAlert.label}</span>
-                  <span className="opacity-90">{deltaAlert.detail}</span>
-                </div>
-              </div>
-            );
-          })}
+        <div className="flex justify-between -mx-3.5 mt-1">
+          {dailyChartData.map((d) => (
+            <DailyColumn key={d.idx} d={d} language={language} t={t} />
+          ))}
         </div>
       ) : (
-        <div className="flex overflow-x-auto gap-3 pb-3 pt-1 px-4 scrollbar-thin scrollbar-thumb-white/15 scrollbar-track-transparent select-none scroll-smooth">
-          {hourly.map((h, idx) => {
-            const timeDate = new Date(h.time + 'Z');
-            const hourStr = timeDate.toLocaleTimeString(locale, timeFormatOpts);
-            const dayKey = h.time.slice(0, 10);
-            const ss = sunriseSunsetByDate[dayKey];
-            const isNightHour = ss
-              ? timeDate.getTime() < ss.sunrise || timeDate.getTime() > ss.sunset
-              : false;
-            const { icon: Icon, label } = getWeatherInfo(h.weatherCode, language, isNightHour);
-            const comfort =
-              h.temperature < 10
-                ? getWindChillIndex(h.temperature, h.windSpeed, language)
-                : getThomsDiscomfortIndex(h.temperature, h.humidity, language);
-            const precipFallback =
-              h.precipProbability > 0 ? (
-                <span className="text-[9px] font-bold text-violet-300 mt-0.5">
-                  {h.precipProbability}%
-                </span>
-              ) : (
-                <span className="text-[9px] font-bold opacity-0 mt-0.5">-</span>
-              );
-            const precipBadge =
-              h.snowfall > 0 ? (
-                <span className="text-[9px] font-bold text-cyan-200 mt-0.5">
-                  ❄️ {h.snowfall.toFixed(1)}mm
-                </span>
-              ) : (
-                precipFallback
-              );
-
-            return (
-              <div
-                key={idx}
-                className="flex flex-col items-center min-w-[72px] bg-white/5 border border-white/5 rounded-2xl p-2.5 shadow-md hover:bg-white/10 transition-all duration-300"
-                title={label}
-              >
-                <span className="text-[10px] font-bold opacity-75 mb-1.5">{hourStr}</span>
-                <Icon size={24} className="text-white drop-shadow-sm mb-2" />
-                <span className="text-sm font-black text-amber-300 leading-none mb-0.5 whitespace-nowrap">
-                  {Math.round(h.temperature)}°
-                  {Math.abs(h.apparentTemperature - h.temperature) >= 1 && (
-                    <span className="text-[10px] font-semibold text-amber-200/60 ml-0.5">
-                      ({Math.round(h.apparentTemperature)}°)
-                    </span>
-                  )}
-                </span>
-                <span className="text-[9px] font-bold text-sky-300 mt-0.5">
-                  {Math.round(h.humidity)}%
-                </span>
-                <span className="text-[9px] font-bold text-teal-300">
-                  {Math.round(h.windSpeed)} km/h
-                </span>
-                {precipBadge}
-
-                <div
-                  className={`mt-2 px-1 py-0.5 rounded text-[7px] font-black uppercase tracking-wider ${comfort.bgClass} ${comfort.bgClass.includes('text-white') ? '' : 'text-slate-900'} scale-95 shadow-sm text-center leading-none`}
-                  title={`${t('label.fatigue_calc')}: ${comfort.label}`}
-                >
-                  {comfort.shortLabel}
-                </div>
-              </div>
-            );
-          })}
+        <div className="flex overflow-x-auto gap-2 pb-2 pt-1 -mx-3.5 px-3.5 scrollbar-thin scrollbar-thumb-slate-300 scrollbar-track-transparent select-none scroll-smooth">
+          {hourly.map((h) => (
+            <HourlyCard
+              key={h.time}
+              h={h}
+              language={language}
+              locale={locale}
+              timeFormatOpts={timeFormatOpts}
+              sunriseSunsetByDate={sunriseSunsetByDate}
+              t={t}
+            />
+          ))}
         </div>
       )}
 
       {/* Detail panel for the selected chart point (sits above the chart so the finger never covers it) */}
       {sel && (
         <div
-          className="mx-3 sm:mx-0 mt-3 bg-white/5 border border-white/10 rounded-2xl px-3 py-2.5 shadow-md"
+          className="rounded-xl border border-slate-100 bg-white/70 px-3 py-2.5"
           aria-live="polite"
         >
           <div className="flex items-center justify-between gap-2 mb-1.5 h-6">
-            <span className="text-[13px] font-bold text-white truncate">{selHeader}</span>
+            <span className="text-[13px] font-bold text-slate-800 truncate">{selHeader}</span>
             {isDefaultSelection ? (
               selStatus && (
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-900 bg-white/90 rounded-full px-2 py-0.5 flex-shrink-0">
+                <Chip tone="indigo" className="uppercase tracking-wider shrink-0">
                   {selStatus}
-                </span>
+                </Chip>
               )
             ) : (
               <div className="flex items-center gap-1.5 flex-shrink-0">
                 {selStatus && (
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-300">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
                     {selStatus}
                   </span>
                 )}
                 <button
                   onClick={() => setSelectedIdx(null)}
-                  className="text-[11px] font-bold text-white bg-white/10 hover:bg-white/20 border border-white/10 rounded-full px-2.5 py-0.5 transition-colors"
+                  className="text-[11px] font-bold text-indigo-700 bg-indigo-100 hover:bg-indigo-200 rounded-full px-2.5 py-0.5 transition-colors"
                 >
                   {viewMode === 'daily' ? t('chart.back_to_today') : t('chart.back_to_now')}
                 </button>
@@ -810,28 +707,35 @@ export function DailyForecast({ daily, hourly, timezone }: DailyForecastProps) {
           {/* Pressure: the headline value for migraine risk */}
           <div className="flex items-center gap-3 mb-2">
             <div className="flex items-baseline gap-1 flex-shrink-0">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#f87171] self-center mr-0.5"></span>
-              <span className="text-2xl font-black text-red-300 leading-none">
+              <span
+                className="w-2.5 h-2.5 rounded-full self-center mr-0.5"
+                style={{ backgroundColor: PRESSURE_COLOR }}
+              ></span>
+              <span
+                className="text-2xl font-black leading-none tabular-nums"
+                style={{ color: CHART_COLORS.pressureText }}
+              >
                 {sel.pressure}
               </span>
-              <span className="text-xs font-bold text-red-300/80">hPa</span>
+              <span className="text-xs font-bold text-slate-400">hPa</span>
             </div>
             {/* min height = two chip rows, so the panel (and the chart below it) doesn't jump while scrubbing */}
             <div className="flex flex-wrap items-center content-center gap-1.5 min-w-0 min-h-[42px]">
-              <span
-                className={`text-[10px] font-bold uppercase tracking-wide rounded px-1.5 py-0.5 ${getPressureColor(sel.pressure)}`}
+              <Chip
+                colorClass={levelClass(getPressureColor(sel.pressure))}
+                className="uppercase"
               >
                 {getPressureDescription(sel.pressure, language)}
-              </span>
+              </Chip>
               {selDeltaAlert ? (
-                <span
-                  className={`text-[10px] font-bold tracking-wide rounded px-1.5 py-0.5 ${selDeltaAlert.bgClass}`}
+                <Chip
+                  colorClass={levelClass(selDeltaAlert.bgClass)}
                   title={t('chart.vs_prev_day')}
                 >
                   {selDeltaAlert.label} {selDeltaAlert.detail}
-                </span>
+                </Chip>
               ) : (
-                <span className="text-[11px] font-bold text-slate-200">
+                <span className="text-[11px] font-bold text-slate-700 tabular-nums">
                   {trendArrow} {hourlyDelta > 0 ? '+' : ''}
                   {hourlyDelta} hPa{' '}
                   <span className="font-medium text-slate-400">
@@ -840,12 +744,14 @@ export function DailyForecast({ daily, hourly, timezone }: DailyForecastProps) {
                 </span>
               )}
               {selMigraine && (
-                <span
-                  className={`text-[10px] font-bold uppercase tracking-wide rounded px-1.5 py-0.5 ${selMigraine.bgClass}`}
+                <Chip
+                  colorClass={levelClass(selMigraine.bgClass)}
+                  className="uppercase"
                   title={selMigraine.detail}
                 >
-                  🧠 {selMigraine.label} · {selMigraine.score}/6
-                </span>
+                  <Brain size={11} aria-hidden="true" />
+                  {selMigraine.label} · {selMigraine.score}/6
+                </Chip>
               )}
             </div>
           </div>
@@ -853,57 +759,79 @@ export function DailyForecast({ daily, hourly, timezone }: DailyForecastProps) {
           {/* Other series, each with the swatch used in the chart */}
           <div className="grid grid-cols-4 gap-1.5">
             <div className="flex flex-col min-w-0">
-              <span className="flex items-center gap-1 text-[10px] text-slate-400">
-                <span className="w-2.5 h-1 rounded-full bg-[#fcd34d] flex-shrink-0"></span>
+              <span className="flex items-center gap-1 text-[10px] text-slate-500">
+                <span
+                  className="w-2.5 h-1 rounded-full flex-shrink-0"
+                  style={{ backgroundColor: TEMP_COLOR }}
+                ></span>
                 {t('label.temp')}
               </span>
-              <span className="text-sm font-black text-amber-300 leading-tight">
+              <span
+                className="text-sm font-black leading-tight tabular-nums"
+                style={{ color: CHART_COLORS.temperatureText }}
+              >
                 {Math.round(selTemp)}°C
               </span>
               {selComfort && (
-                <span
-                  className={`self-start mt-0.5 px-1 py-px rounded text-[9px] font-bold uppercase tracking-wider leading-none ${selComfort.bgClass} ${selComfort.bgClass.includes('text-white') ? '' : 'text-slate-900'}`}
+                <Chip
+                  size="xs"
+                  colorClass={levelClass(selComfort.bgClass)}
+                  className="self-start mt-0.5 uppercase tracking-wider"
                   title={`${t('label.fatigue_calc')}: ${selComfort.label}`}
                 >
                   {selComfort.shortLabel}
-                </span>
+                </Chip>
               )}
             </div>
             <div className="flex flex-col min-w-0">
-              <span className="flex items-center gap-1 text-[10px] text-slate-400">
+              <span className="flex items-center gap-1 text-[10px] text-slate-500">
                 <span
                   className="w-2.5 h-2.5 rounded-sm flex-shrink-0"
                   style={{ backgroundColor: selHumidityBand.color }}
                 ></span>
                 {t('label.humidity')}
               </span>
-              <span className="text-sm font-black text-white leading-tight">
+              <span className="text-sm font-black text-slate-900 leading-tight tabular-nums">
                 {sel.humidity}%
               </span>
-              <span className="text-[10px] font-semibold text-slate-300 leading-tight">
+              <span className="text-[10px] font-semibold text-slate-500 leading-tight">
                 {t(selHumidityBand.key)}
               </span>
             </div>
             <div className="flex flex-col min-w-0">
-              <span className="flex items-center gap-1 text-[10px] text-slate-400">
-                <span className="w-2.5 h-px border-t-2 border-dashed border-[#38bdf8] flex-shrink-0"></span>
+              <span className="flex items-center gap-1 text-[10px] text-slate-500">
+                <span
+                  className="w-2.5 h-px border-t-2 border-dashed flex-shrink-0"
+                  style={{ borderColor: WIND_COLOR }}
+                ></span>
                 {t('label.wind')}
               </span>
-              <span className="text-sm font-black text-[#38bdf8] leading-tight whitespace-nowrap">
-                {sel.wind} <span className="text-[10px] font-bold">km/h</span>
+              <span
+                className="text-sm font-black leading-tight whitespace-nowrap tabular-nums"
+                style={{ color: CHART_COLORS.windText }}
+              >
+                {sel.wind} <span className="text-[10px] font-bold text-slate-400">km/h</span>
               </span>
             </div>
             <div className="flex flex-col min-w-0">
-              <span className="flex items-center gap-1 text-[10px] text-slate-400">
-                <span className="w-2.5 h-2.5 rounded-sm bg-[#a5b4fc]/60 flex-shrink-0"></span>
+              <span className="flex items-center gap-1 text-[10px] text-slate-500">
+                <span
+                  className="w-2.5 h-2.5 rounded-sm flex-shrink-0 opacity-70"
+                  style={{ backgroundColor: RAIN_COLOR }}
+                ></span>
                 {t('label.rain')}
               </span>
-              <span className="text-sm font-black text-indigo-300 leading-tight whitespace-nowrap">
-                {sel.precip} <span className="text-[10px] font-bold">mm</span>
+              <span
+                className="text-sm font-black leading-tight whitespace-nowrap tabular-nums"
+                style={{ color: CHART_COLORS.rainText }}
+              >
+                {localizeDecimal(String(sel.precip), language)}{' '}
+                <span className="text-[10px] font-bold text-slate-400">mm</span>
               </span>
               {selHourly && selHourly.precipProbability > 0 && (
-                <span className="text-[10px] font-semibold text-violet-300 leading-tight">
-                  🌂 {selHourly.precipProbability}%
+                <span className="flex items-center gap-0.5 text-[10px] font-semibold text-violet-600 leading-tight tabular-nums">
+                  <Umbrella size={10} aria-hidden="true" />
+                  {selHourly.precipProbability}%
                 </span>
               )}
             </div>
@@ -912,8 +840,8 @@ export function DailyForecast({ daily, hourly, timezone }: DailyForecastProps) {
       )}
 
       {/* Multi-Line Composed Chart (same card style as the long-range ensemble chart) */}
-      <figure className="mt-3 mx-3 rounded-2xl bg-slate-900/80 border border-white/10 overflow-hidden">
-        <figcaption className="flex flex-wrap items-center gap-x-3 gap-y-0.5 px-3 pt-2 pb-0 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+      <figure className="rounded-xl bg-white/70 border border-slate-100 overflow-hidden">
+        <figcaption className="flex flex-wrap items-center gap-x-3 gap-y-0.5 px-3 pt-2 pb-0 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
           {chartKeys.map((k) => (
             <span key={k.label} className="flex items-center gap-1">
               <span
@@ -922,7 +850,9 @@ export function DailyForecast({ daily, hourly, timezone }: DailyForecastProps) {
                 aria-hidden="true"
               />
               {k.label}
-              <span className="normal-case font-semibold tracking-normal">{k.unit}</span>
+              <span className="normal-case font-semibold tracking-normal text-slate-400">
+                {k.unit}
+              </span>
             </span>
           ))}
         </figcaption>
@@ -944,7 +874,7 @@ export function DailyForecast({ daily, hourly, timezone }: DailyForecastProps) {
         </div>
       </figure>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 mt-2 text-[10px] text-slate-400">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-1 text-[10px] text-slate-500">
         <span className="flex items-center gap-1">
           <Swatch kind="line" color={PRESSURE_COLOR} />
           <span>{t('label.pressure')}</span>
@@ -966,11 +896,199 @@ export function DailyForecast({ daily, hourly, timezone }: DailyForecastProps) {
           <span>{t('label.wind')}</span>
         </span>
         <span className="flex items-center gap-1">
-          <Swatch kind="dashed" color="#e2e8f0" />
+          <Swatch kind="dashed" color={CHART_COLORS.normal} />
           <span>1013 hPa {t('chart.normal')}</span>
         </span>
       </div>
-      <p className="px-4 mt-1.5 text-[10px] text-slate-500">{t('chart.hint')}</p>
-    </section>
+      <p className="px-1 text-[10px] text-slate-400">{t('chart.hint')}</p>
+    </Card>
+  );
+}
+
+type TFn = (key: string) => string;
+type Lang = 'es' | 'en';
+
+// Level colour classes from the scientific utils; light text on strong backgrounds, dark otherwise
+function levelClass(bgClass: string) {
+  return /\btext-(white|slate|sky|amber|emerald|red|rose|indigo)/.test(bgClass)
+    ? bgClass
+    : `${bgClass} text-slate-900`;
+}
+
+interface DailyColumnProps {
+  d: {
+    temp: number;
+    wind: number;
+    humidity: number;
+    pressure: number;
+    precip: number;
+    weatherCode: number;
+    deltaP: number;
+  };
+  language: Lang;
+  t: TFn;
+}
+
+function DailyColumn({ d, language, t }: Readonly<DailyColumnProps>) {
+  const { icon: Icon, label } = getWeatherInfo(d.weatherCode, language);
+  const comfort =
+    d.temp < 10
+      ? getWindChillIndex(d.temp, d.wind, language)
+      : getThomsDiscomfortIndex(d.temp, d.humidity, language);
+  const deltaAlert = getPressureDeltaAlert(d.deltaP, language);
+
+  return (
+    <div className="flex flex-col items-center flex-1 min-w-0">
+      <div title={label}>
+        <Icon size={22} className="text-slate-600 mb-2" />
+      </div>
+      <span
+        className="text-[9px] font-bold leading-tight whitespace-nowrap tabular-nums"
+        style={{ color: CHART_COLORS.pressureText }}
+        title={`${t('label.pressure')} (hPa)`}
+      >
+        {d.pressure} hPa
+      </span>
+      <span
+        className="text-[9px] font-bold leading-tight whitespace-nowrap tabular-nums"
+        style={{ color: CHART_COLORS.temperatureText }}
+        title={`${t('label.temp')} (°C)`}
+      >
+        {d.temp}°C
+      </span>
+      <span
+        className="text-[9px] font-bold leading-tight whitespace-nowrap tabular-nums"
+        style={{ color: CHART_COLORS.humidityText }}
+        title={`${t('label.humidity')} (%)`}
+      >
+        {d.humidity}%
+      </span>
+      <span
+        className="text-[9px] font-bold leading-tight whitespace-nowrap tabular-nums"
+        style={{ color: CHART_COLORS.windText }}
+        title={`${t('label.wind')} (km/h)`}
+      >
+        {d.wind} km/h
+      </span>
+      <span
+        className="text-[9px] font-bold leading-tight whitespace-nowrap tabular-nums"
+        style={{ color: CHART_COLORS.rainText }}
+        title={`${t('label.rain')} (mm)`}
+      >
+        {localizeDecimal(String(d.precip), language)} mm
+      </span>
+
+      {/* Índice de Incomodidad de Thom / Wind Chill */}
+      <Chip
+        size="xs"
+        colorClass={levelClass(comfort.bgClass)}
+        className="mt-1.5 uppercase tracking-wider text-center"
+        title={`${t('label.fatigue_calc')}: ${comfort.label}`}
+      >
+        {comfort.shortLabel}
+      </Chip>
+
+      {/* Alerta Delta P */}
+      <div
+        className={`mt-1 px-0.5 py-0.5 rounded text-[7px] font-bold uppercase tracking-wider ${deltaAlert.bgClass} text-center leading-tight flex flex-col`}
+        title={`Variación de presión en 24h: ${deltaAlert.detail}`}
+      >
+        <span>{deltaAlert.label}</span>
+        <span className="opacity-90">{deltaAlert.detail}</span>
+      </div>
+    </div>
+  );
+}
+
+interface HourlyCardProps {
+  h: HourlyWeather;
+  language: Lang;
+  locale: string;
+  timeFormatOpts: Intl.DateTimeFormatOptions;
+  sunriseSunsetByDate: Record<string, { sunrise: number; sunset: number }>;
+  t: TFn;
+}
+
+function HourlyPrecip({ h, language }: Readonly<{ h: HourlyWeather; language: Language }>) {
+  if (h.snowfall > 0)
+    return (
+      <span className="flex items-center gap-0.5 text-[9px] font-bold text-cyan-700 mt-0.5 tabular-nums">
+        <Snowflake size={9} aria-hidden="true" />
+        {formatDecimal(h.snowfall, language)} mm
+      </span>
+    );
+  if (h.precipProbability > 0)
+    return (
+      <span className="text-[9px] font-bold text-violet-600 mt-0.5 tabular-nums">
+        {h.precipProbability}%
+      </span>
+    );
+  return <span className="text-[9px] font-bold opacity-0 mt-0.5">-</span>;
+}
+
+function HourlyCard({
+  h,
+  language,
+  locale,
+  timeFormatOpts,
+  sunriseSunsetByDate,
+  t,
+}: Readonly<HourlyCardProps>) {
+  const timeDate = new Date(h.time + 'Z');
+  const hourStr = timeDate.toLocaleTimeString(locale, timeFormatOpts);
+  const ss = sunriseSunsetByDate[h.time.slice(0, 10)];
+  const isNightHour = ss
+    ? timeDate.getTime() < ss.sunrise || timeDate.getTime() > ss.sunset
+    : false;
+  const { icon: Icon, label } = getWeatherInfo(h.weatherCode, language, isNightHour);
+  const comfort =
+    h.temperature < 10
+      ? getWindChillIndex(h.temperature, h.windSpeed, language)
+      : getThomsDiscomfortIndex(h.temperature, h.humidity, language);
+  const feltDiffers = Math.abs(h.apparentTemperature - h.temperature) >= 1;
+
+  return (
+    <div
+      className="flex flex-col items-center min-w-[72px] rounded-xl bg-white/70 border border-slate-100 p-2.5"
+      title={label}
+    >
+      <span className="text-[10px] font-bold text-slate-500 mb-1.5 tabular-nums">
+        {hourStr}
+      </span>
+      <Icon size={24} className="text-slate-600 mb-2" />
+      <span
+        className="text-sm font-black leading-none mb-0.5 whitespace-nowrap tabular-nums"
+        style={{ color: CHART_COLORS.temperatureText }}
+      >
+        {Math.round(h.temperature)}°
+        {feltDiffers && (
+          <span className="text-[10px] font-semibold text-slate-400 ml-0.5">
+            ({Math.round(h.apparentTemperature)}°)
+          </span>
+        )}
+      </span>
+      <span
+        className="text-[9px] font-bold mt-0.5 tabular-nums"
+        style={{ color: CHART_COLORS.humidityText }}
+      >
+        {Math.round(h.humidity)}%
+      </span>
+      <span
+        className="text-[9px] font-bold tabular-nums"
+        style={{ color: CHART_COLORS.windText }}
+      >
+        {Math.round(h.windSpeed)} <span className="font-semibold text-slate-400">km/h</span>
+      </span>
+      <HourlyPrecip h={h} language={language} />
+
+      <Chip
+        size="xs"
+        colorClass={levelClass(comfort.bgClass)}
+        className="mt-2 uppercase tracking-wider text-center"
+        title={`${t('label.fatigue_calc')}: ${comfort.label}`}
+      >
+        {comfort.shortLabel}
+      </Chip>
+    </div>
   );
 }

@@ -682,7 +682,7 @@ function WeatherDashboard() {
         <React.Suspense
           fallback={
             <div
-              className="bg-slate-900/60 rounded-3xl p-6 mt-4 h-48 animate-pulse"
+              className="h-48 animate-pulse rounded-2xl bg-gradient-to-br from-white to-sky-50 opacity-70 shadow-lg"
               aria-hidden="true"
             />
           }

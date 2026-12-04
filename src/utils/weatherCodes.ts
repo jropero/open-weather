@@ -232,7 +232,7 @@ export function getPressureDeltaAlert(deltaP: number, lang: Language = 'es') {
   return {
     label: isEn ? 'STABLE' : 'ESTABLE',
     detail: `${sign}${deltaP} hPa`,
-    bgClass: 'bg-slate-700 text-slate-300',
+    bgClass: 'bg-slate-200 text-slate-700',
   };
 }
 
@@ -489,7 +489,7 @@ export function getStormPotential(cape: number, lang: Language = 'es') {
   return {
     level: 'none' as const,
     label: isEn ? 'NONE' : 'NINGUNO',
-    bgClass: 'bg-slate-700 text-slate-300',
+    bgClass: 'bg-slate-200 text-slate-700',
     cape,
   };
 }

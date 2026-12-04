@@ -7,8 +7,10 @@ import {
   Gauge,
   Sun,
   Snowflake,
+  AlertTriangle,
   ChevronDown,
   Maximize2,
+  SatelliteDish,
   type LucideIcon,
 } from 'lucide-react';
 import type {
@@ -29,6 +31,11 @@ import {
   getSeasonName,
   hasMeaningfulRow,
 } from '../utils/seasonal';
+import { localizeDecimal } from '../utils/format';
+import { PILL_BUTTON } from './ui/tints';
+import { Card } from './ui/Card';
+import { CardHeader } from './ui/CardHeader';
+import { Segmented } from './ui/Segmented';
 import { SeasonalAttribution } from './SeasonalAttribution';
 
 // Drill-down dialogs load on first tap (own chunks)
@@ -44,7 +51,7 @@ const ClimateDetailView = lazy(() =>
 
 type Tier = 'weeks' | 'months' | 'seasons';
 
-const TIERS: Tier[] = ['weeks', 'months', 'seasons'];
+const TIER_OPTIONS: Tier[] = ['weeks', 'months', 'seasons'];
 
 const VAR_ICONS: Record<SeasonalVariable, LucideIcon> = {
   temperature: Thermometer,
@@ -63,7 +70,7 @@ const CONFIDENCE_DOTS: Record<ConfidenceLevel, string> = {
 // Low-confidence cells get a neutral grey hatch (visible on light and dark cell colours)
 const LOW_CONFIDENCE_HATCH: React.CSSProperties = {
   backgroundImage:
-    'repeating-linear-gradient(135deg, rgba(127,127,127,0.28) 0 2px, transparent 2px 6px)',
+    'repeating-linear-gradient(135deg, rgba(71,85,105,0.32) 0 2px, transparent 2px 6px)',
 };
 
 interface LongRangeOutlookProps {
@@ -90,6 +97,7 @@ export function LongRangeOutlook({ location }: LongRangeOutlookProps) {
   const [climateTarget, setClimateTarget] = useState<{ period: SeasonalPeriod } | null>(null);
 
   const locale = language === 'en' ? 'en-GB' : 'es-ES';
+  const num = (text: string) => localizeDecimal(text, language);
   const fmt = (d: string, opts: Intl.DateTimeFormatOptions) =>
     new Date(`${d}T00:00:00Z`).toLocaleDateString(locale, { ...opts, timeZone: 'UTC' });
   const monthRange = (a: string, b: string) => {
@@ -166,16 +174,18 @@ export function LongRangeOutlook({ location }: LongRangeOutlookProps) {
         scope="col"
         className={`align-bottom text-center font-normal px-0.5 pb-1 ${tier === 'seasons' ? 'min-w-[112px]' : 'min-w-[64px]'}`}
       >
-        <div className="text-[11px] font-bold text-white leading-tight capitalize">{main}</div>
-        {sub && <div className="text-[10px] text-slate-300 leading-tight">{sub}</div>}
+        <div className="text-[11px] font-bold text-slate-800 leading-tight capitalize">
+          {main}
+        </div>
+        {sub && <div className="text-[10px] text-slate-500 leading-tight">{sub}</div>}
         {p.inProgress && tier !== 'seasons' && (
-          <div className="text-[9px] font-bold uppercase tracking-wider text-amber-200 leading-tight mt-0.5">
+          <div className="mt-0.5 inline-block rounded-full bg-amber-100 px-1.5 py-px text-[9px] font-bold uppercase leading-tight tracking-wider text-amber-700">
             {t('seasonal.in_progress')}
           </div>
         )}
         {season && !ending && (
           <div
-            className={`text-[9px] font-bold leading-tight mt-0.5 ${partial ? 'text-amber-200' : 'text-slate-300'}`}
+            className={`text-[9px] font-bold leading-tight mt-0.5 ${partial ? 'text-amber-700' : 'text-slate-500'}`}
             title={partial ? t('seasonal.coverage_partial') : undefined}
           >
             {partial && <span aria-hidden="true">⚠ </span>}
@@ -186,7 +196,7 @@ export function LongRangeOutlook({ location }: LongRangeOutlookProps) {
           </div>
         )}
         {ending && (
-          <div className="text-[9px] font-bold text-amber-200 leading-tight mt-0.5">
+          <div className="text-[9px] font-bold text-amber-700 leading-tight mt-0.5">
             {t('seasonal.season_ending').replace('{n}', String(p.days))}
           </div>
         )}
@@ -196,7 +206,7 @@ export function LongRangeOutlook({ location }: LongRangeOutlookProps) {
         >
           <span
             aria-hidden="true"
-            className="text-[10px] tracking-[0.15em] text-white leading-none"
+            className="text-[10px] tracking-[0.15em] text-slate-500 leading-none"
           >
             {CONFIDENCE_DOTS[p.confidence]}
           </span>
@@ -205,7 +215,7 @@ export function LongRangeOutlook({ location }: LongRangeOutlookProps) {
             {t('seasonal.confidence')}: {t(`seasonal.confidence.${p.confidence}`)}
           </span>
           {p.agreement !== null && (
-            <span className="text-[9px] text-slate-300 leading-tight">
+            <span className="text-[9px] text-slate-500 leading-tight">
               {t('seasonal.agreement').replace('{n}', String(p.agreement))}
             </span>
           )}
@@ -221,7 +231,7 @@ export function LongRangeOutlook({ location }: LongRangeOutlookProps) {
       return (
         <td key={col} className="p-0">
           <div
-            className="rounded-lg py-2 text-center text-xs font-bold text-slate-400 bg-white/5"
+            className="rounded-lg py-2 text-center text-xs font-bold text-slate-400 bg-slate-50"
             aria-label={t('label.info_unavailable')}
           >
             —
@@ -258,9 +268,11 @@ export function LongRangeOutlook({ location }: LongRangeOutlookProps) {
     };
 
     const { main, sub } = periodLabel(p);
-    const absolutes = `${t('seasonal.detail.forecast')}: ${formatAbsolute(variable, mean)} · ${t('seasonal.detail.normal')}: ${formatAbsolute(variable, normal)}`;
+    const absolutes = num(
+      `${t('seasonal.detail.forecast')}: ${formatAbsolute(variable, mean)} · ${t('seasonal.detail.normal')}: ${formatAbsolute(variable, normal)}`,
+    );
     const ariaParts = [
-      `${main} ${sub}, ${t('seasonal.var.' + variable)}: ${d.value}${d.unit}, ${word}`,
+      `${main} ${sub}, ${t('seasonal.var.' + variable)}: ${num(d.value)}${d.unit}, ${word}`,
       `${t('seasonal.confidence')}: ${t('seasonal.confidence.' + p.confidence)}`,
       rank ? rankText(rank) : null,
     ].filter(Boolean);
@@ -276,10 +288,10 @@ export function LongRangeOutlook({ location }: LongRangeOutlookProps) {
           aria-label={ariaParts.join('. ')}
           title={rank ? `${absolutes}\n${rankText(rank)}` : absolutes}
           style={p.confidence === 'low' ? LOW_CONFIDENCE_HATCH : undefined}
-          className={`w-full rounded-lg px-1 py-1.5 flex flex-col items-center transition-transform active:scale-95 ${getAnomalyClass(variable, d.level)} ${isSel ? 'outline-2 outline-white outline-offset-1' : ''}`}
+          className={`w-full rounded-lg px-1 py-1.5 flex flex-col items-center transition-transform active:scale-95 ${getAnomalyClass(variable, d.level, 'light')} ${d.level === 0 ? 'ring-1 ring-inset ring-slate-300' : ''} ${isSel ? 'outline-2 outline-indigo-500 outline-offset-1' : ''}`}
         >
           <span className="text-xs font-black leading-none whitespace-nowrap">
-            {d.value}
+            {num(d.value)}
             <span className="text-[9px] font-bold ml-px">{d.unit}</span>
           </span>
           <span className="text-[9px] font-semibold leading-tight mt-0.5 whitespace-nowrap">
@@ -308,7 +320,7 @@ export function LongRangeOutlook({ location }: LongRangeOutlookProps) {
 
   const renderDetail = () => {
     if (!selected || !periods[selected.col]) {
-      return <p className="text-[11px] text-slate-300 mt-2 px-1">{t('seasonal.tap_hint')}</p>;
+      return <p className="text-[11px] text-slate-500 mt-2 px-1">{t('seasonal.tap_hint')}</p>;
     }
     const p = periods[selected.col];
     const v = selected.variable;
@@ -318,24 +330,24 @@ export function LongRangeOutlook({ location }: LongRangeOutlookProps) {
     const { main, sub } = periodLabel(p);
     return (
       <div
-        className="mt-3 rounded-xl bg-white/10 border border-white/10 p-3 text-xs text-slate-100 flex flex-col gap-1"
+        className="mt-3 rounded-xl bg-white/70 border border-slate-100 p-3 text-xs text-slate-600 flex flex-col gap-1"
         aria-live="polite"
       >
-        <span className="font-bold text-white capitalize">
+        <span className="font-bold text-slate-800 capitalize">
           {t(`seasonal.var.${v}`)} · {main} {sub}
         </span>
         <span>
           {t('seasonal.detail.forecast')}:{' '}
-          <b className="text-white">{formatAbsolute(v, mean)}</b>
+          <b className="text-slate-900 tabular-nums">{num(formatAbsolute(v, mean))}</b>
           {' · '}
           {t('seasonal.detail.normal')}:{' '}
-          <b className="text-white">{formatAbsolute(v, normal)}</b>
+          <b className="text-slate-900 tabular-nums">{num(formatAbsolute(v, normal))}</b>
           {d && (
             <>
               {' '}
               {' · '}
-              <b className="text-white">
-                {d.value}
+              <b className="text-slate-900 tabular-nums">
+                {num(d.value)}
                 {d.unit}
               </b>{' '}
               {wordFor(v, d.level)}
@@ -343,7 +355,7 @@ export function LongRangeOutlook({ location }: LongRangeOutlookProps) {
           )}
         </span>
         {probAbove !== null && (
-          <span className="text-slate-300">
+          <span className="text-slate-500">
             {t('seasonal.detail.prob_above').replace('{n}', String(Math.round(probAbove)))}
           </span>
         )}
@@ -355,25 +367,23 @@ export function LongRangeOutlook({ location }: LongRangeOutlookProps) {
   let outlookBody: React.ReactNode;
   if (loading) {
     outlookBody = (
-      <div className="flex flex-col items-center justify-center p-6 bg-white/5 rounded-2xl border border-white/10 text-center gap-2">
-        <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-sky-300"></div>
-        <p className="text-sm font-semibold text-slate-200">{t('seasonal.loading')}</p>
+      <div className="flex flex-col items-center justify-center p-6 bg-white/70 rounded-xl border border-slate-100 text-center gap-2">
+        <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-sky-500"></div>
+        <p className="text-sm font-semibold text-slate-600">{t('seasonal.loading')}</p>
       </div>
     );
   } else if (error) {
     outlookBody = (
       <div
-        className="flex flex-col items-center justify-center p-6 bg-white/5 rounded-2xl border border-white/10 text-center gap-2"
+        className="flex flex-col items-center justify-center p-6 bg-white/70 rounded-xl border border-slate-100 text-center gap-2"
         role="alert"
       >
-        <span className="text-2xl" aria-hidden="true">
-          ⚠️
-        </span>
-        <p className="text-sm font-semibold text-slate-200">{t('seasonal.error')}</p>
+        <AlertTriangle size={24} className="text-amber-500" aria-hidden="true" />
+        <p className="text-sm font-semibold text-slate-600">{t('seasonal.error')}</p>
         <button
           type="button"
           onClick={retry}
-          className="mt-1 px-3 py-1 rounded-full bg-white text-slate-900 text-xs font-bold hover:bg-sky-100 transition-colors"
+          className={`mt-1 px-3 py-1 rounded-full text-xs font-bold transition-colors ${PILL_BUTTON.sky}`}
         >
           {t('seasonal.retry')}
         </button>
@@ -381,11 +391,9 @@ export function LongRangeOutlook({ location }: LongRangeOutlookProps) {
     );
   } else if (!hasAnyData || periods.length === 0 || rows.length === 0) {
     outlookBody = (
-      <div className="flex flex-col items-center justify-center p-6 bg-white/5 rounded-2xl border border-white/10 text-center gap-2">
-        <span className="text-2xl" aria-hidden="true">
-          🛰️
-        </span>
-        <p className="text-sm font-semibold text-slate-200">{t('seasonal.no_data')}</p>
+      <div className="flex flex-col items-center justify-center p-6 bg-white/70 rounded-xl border border-slate-100 text-center gap-2">
+        <SatelliteDish size={24} className="text-slate-400" aria-hidden="true" />
+        <p className="text-sm font-semibold text-slate-600">{t('seasonal.no_data')}</p>
       </div>
     );
   } else {
@@ -398,7 +406,7 @@ export function LongRangeOutlook({ location }: LongRangeOutlookProps) {
               onClick={() => setRangeOpen(true)}
               aria-haspopup="dialog"
               title={t('ensemble.range.open.title')}
-              className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 hover:bg-white/20 text-xs font-bold text-slate-100 transition-colors"
+              className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold transition-colors ${PILL_BUTTON.sky}`}
             >
               <Maximize2 size={12} aria-hidden="true" />
               {t('ensemble.range.open')}
@@ -423,12 +431,12 @@ export function LongRangeOutlook({ location }: LongRangeOutlookProps) {
                   <tr key={variable}>
                     <th
                       scope="row"
-                      className="sticky left-0 z-10 bg-slate-800/95 rounded-lg px-1.5 text-left font-normal"
+                      className="sticky left-0 z-10 bg-slate-100 rounded-lg px-1.5 text-left font-normal"
                     >
-                      <span className="flex items-center gap-1 text-[10px] font-bold text-slate-100 leading-tight max-w-[76px]">
+                      <span className="flex items-center gap-1 text-[10px] font-bold text-slate-700 leading-tight max-w-[76px]">
                         <Icon
                           size={12}
-                          className="shrink-0 text-slate-300"
+                          className="shrink-0 text-slate-500"
                           aria-hidden="true"
                         />
                         {t(`seasonal.var.${variable}`)}
@@ -442,12 +450,12 @@ export function LongRangeOutlook({ location }: LongRangeOutlookProps) {
           </table>
         </div>
         {renderDetail()}
-        <div className="mt-3 px-1 flex flex-col gap-1 text-[10px] leading-snug text-slate-300">
+        <div className="mt-3 px-1 flex flex-col gap-1 text-[10px] leading-snug text-slate-500">
           <p>{t('seasonal.legend')}</p>
           <p className="flex items-center gap-1.5">
             <span
               aria-hidden="true"
-              className="inline-block w-4 h-3 rounded-sm bg-white/10 shrink-0"
+              className="inline-block w-4 h-3 rounded-sm bg-slate-100 shrink-0"
               style={LOW_CONFIDENCE_HATCH}
             />
             {t('seasonal.legend.confidence')}
@@ -460,7 +468,7 @@ export function LongRangeOutlook({ location }: LongRangeOutlookProps) {
             )}
           </p>
           {tier === 'seasons' && outlook!.zone === 'tropical' && (
-            <p className="text-amber-100">{t('seasonal.tropical_note')}</p>
+            <p className="text-amber-700">{t('seasonal.tropical_note')}</p>
           )}
         </div>
       </>
@@ -495,55 +503,47 @@ export function LongRangeOutlook({ location }: LongRangeOutlookProps) {
           />
         )}
       </Suspense>
-      <section className="bg-slate-900/60 backdrop-blur-md rounded-3xl p-4 sm:p-6 shadow-xl mt-4 text-white border border-slate-700/50">
-        <div className="flex items-start justify-between gap-2 mb-3">
-          <div className="min-w-0">
-            <h3 className="text-sm uppercase tracking-wider opacity-90 font-semibold flex items-center">
-              <CalendarRange className="inline-block mr-2 text-sky-300 shrink-0" size={18} />
-              {t('title.long_range')}
-            </h3>
-            <p className="text-xs text-slate-300 mt-0.5">{t('seasonal.subtitle')}</p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setExpanded((e) => !e)}
-            aria-expanded={expanded}
-            aria-label={t('title.long_range')}
-            className="p-1.5 rounded-full bg-white/10 hover:bg-white/20 transition-colors shrink-0"
-          >
-            <ChevronDown
-              size={16}
-              className={`transition-transform duration-300 ${expanded ? 'rotate-180' : ''}`}
-            />
-          </button>
-        </div>
+      <Card tint="sky">
+        <CardHeader
+          icon={CalendarRange}
+          tint="sky"
+          title={t('title.long_range')}
+          subtitle={t('seasonal.subtitle')}
+          action={
+            <button
+              type="button"
+              onClick={() => setExpanded((e) => !e)}
+              aria-expanded={expanded}
+              aria-label={t('title.long_range')}
+              className="p-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors shrink-0"
+            >
+              <ChevronDown
+                size={16}
+                className={`transition-transform duration-300 ${expanded ? 'rotate-180' : ''}`}
+              />
+            </button>
+          }
+        />
 
         {expanded && (
           <>
             {/* Tier switcher */}
-            <fieldset
-              className="bg-white/10 p-0.5 rounded-full grid grid-cols-3 gap-1 border border-white/5 mb-4 min-w-0 m-0"
-              aria-label={t('title.long_range')}
-            >
-              {TIERS.map((key) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => switchTier(key)}
-                  aria-pressed={tier === key}
-                  className={`px-2 py-1 rounded-full text-xs font-bold transition-all duration-300 ${tier === key ? 'bg-white text-slate-900 shadow-md' : 'text-white hover:bg-white/5'}`}
-                >
-                  {t(`seasonal.tier.${key}`)}
-                </button>
-              ))}
-            </fieldset>
+            <Segmented
+              value={tier}
+              options={TIER_OPTIONS.map((key) => ({
+                value: key,
+                label: t(`seasonal.tier.${key}`),
+              }))}
+              onChange={switchTier}
+              ariaLabel={t('title.long_range')}
+            />
 
             {outlookBody}
 
             <SeasonalAttribution variant="full" seas5Issue={outlook?.seas5Issue} />
           </>
         )}
-      </section>
+      </Card>
     </>
   );
 }

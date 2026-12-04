@@ -54,12 +54,12 @@ export function SeasonalAttribution({ variant, seas5Issue }: SeasonalAttribution
     : '—';
 
   return (
-    <footer className="mt-4 pt-3 border-t border-white/10 text-[10px] leading-snug text-slate-200 flex flex-col gap-1">
+    <footer className="mt-2 pt-3 border-t border-slate-200 text-[10px] leading-snug text-slate-500 flex flex-col gap-1">
       <p>
         <a
           href="https://open-meteo.com/"
           {...linkProps}
-          className="font-bold text-white underline underline-offset-2 hover:text-sky-200"
+          className="font-bold text-sky-700 underline underline-offset-2 hover:text-sky-900"
         >
           {t('seasonal.attr.data')}
         </a>
@@ -71,7 +71,7 @@ export function SeasonalAttribution({ variant, seas5Issue }: SeasonalAttribution
         <a
           href="https://www.ecmwf.int/"
           {...linkProps}
-          className="underline underline-offset-2 hover:text-sky-200"
+          className="text-sky-700 underline underline-offset-2 hover:text-sky-900"
         >
           www.ecmwf.int
         </a>
@@ -79,7 +79,7 @@ export function SeasonalAttribution({ variant, seas5Issue }: SeasonalAttribution
         <a
           href="https://creativecommons.org/licenses/by/4.0/"
           {...linkProps}
-          className="underline underline-offset-2 hover:text-sky-200"
+          className="text-sky-700 underline underline-offset-2 hover:text-sky-900"
         >
           CC BY 4.0
         </a>

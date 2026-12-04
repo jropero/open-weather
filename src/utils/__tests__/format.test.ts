@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { formatDecimal } from '../format';
+import { formatDecimal, localizeDecimal } from '../format';
 
 describe('formatDecimal', () => {
   it('uses a comma in Spanish and a dot in English', () => {
@@ -13,5 +13,16 @@ describe('formatDecimal', () => {
   });
   it('keeps the sign of negative numbers', () => {
     expect(formatDecimal(-1.74, 'es')).toBe('-1,7');
+  });
+});
+
+describe('localizeDecimal', () => {
+  it('only swaps decimal points between digits in Spanish', () => {
+    expect(localizeDecimal('−0.6°', 'es')).toBe('−0,6°');
+    expect(localizeDecimal('12.3 °C · 1013.2 hPa', 'es')).toBe('12,3 °C · 1013,2 hPa');
+    expect(localizeDecimal('Sem. 1. Más', 'es')).toBe('Sem. 1. Más');
+  });
+  it('leaves English untouched', () => {
+    expect(localizeDecimal('+1.2°', 'en')).toBe('+1.2°');
   });
 });
