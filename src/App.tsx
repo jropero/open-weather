@@ -28,6 +28,7 @@ import { LocationSelector } from './components/LocationSelector';
 import { LanguageProvider } from './context/LanguageContext';
 import { useLanguage, type Language } from './hooks/useLanguage';
 import { OtherLocations } from './components/OtherLocations';
+import { getPenguinFelt, penguinCount } from './utils/tempCompare';
 import { TodayTomorrowSummary } from './components/TodayTomorrowSummary';
 import { RainStrip } from './components/RainStrip';
 import { HeroCritters } from './components/HeroCritters';
@@ -691,14 +692,7 @@ function WeatherDashboard() {
         </React.Suspense>
 
         {/* Other Locations */}
-        <OtherLocations
-          currentLocation={currentLocation}
-          currentWeatherData={{
-            temperature: data.current.temperature,
-            surfacePressure: data.current.surfacePressure,
-            elevation: data.current.elevation || 0,
-          }}
-        />
+        <OtherLocations currentLocation={currentLocation} />
 
         {/* Historical Weather Comparison */}
         <HistoricalPressure
@@ -718,20 +712,6 @@ function WeatherDashboard() {
     </div>
   );
   /* eslint-enable sonarjs/cognitive-complexity */
-}
-
-function penguinCount(wci: number): number {
-  if (wci > 0) return 1;
-  if (wci > -10) return 2;
-  return wci > -25 ? 3 : 4;
-}
-
-function getPenguinFelt(
-  apparent: number | null | undefined,
-  windChill: number | undefined,
-): number {
-  const v = typeof apparent === 'number' && Number.isFinite(apparent) ? apparent : windChill;
-  return Math.round(v ?? 0);
 }
 
 export default function App() {

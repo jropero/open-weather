@@ -14,8 +14,13 @@ export function purgeStaleCache() {
       const key = localStorage.key(i);
       if (key?.startsWith('hist_cache_') && !key.endsWith(todayMonthDay)) {
         localStorage.removeItem(key);
-      } else if (key === 'other_locations_cache' || key === 'other_locations_cache_v2') {
-        // Replaced by other_locations_cache_v3 (adds today's sunshine)
+      } else if (
+        key === 'other_locations_cache' ||
+        key === 'other_locations_cache_v2' ||
+        key === 'other_locations_cache_v3' ||
+        key === 'seasonal_trend_cache'
+      ) {
+        // Replaced by other_locations_cache_v4 (felt temperature); the seasonal trend feature was removed
         localStorage.removeItem(key);
       } else if (key?.startsWith('ensemble_cache_') && !key.startsWith('ensemble_cache_v2_')) {
         // v1 stored precomputed stats per hour (larger, different shape) — no longer read

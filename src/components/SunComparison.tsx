@@ -5,12 +5,14 @@ import { formatDecimal } from '../utils/format';
 import { luxBarPct } from '../utils/sunDays';
 import type { SunCompareEntry, SunComparison as Comparison } from '../utils/sunCompare';
 import { fill } from './summary/format';
+import { ComparisonRow } from './ComparisonRow';
 
 // "Sun now" block of the comparison panel: where is the light best right now, and how sunny is today.
 
 interface Props {
   comparison: Comparison;
   names: Record<string, string>;
+  onSelect: (id: string) => void;
 }
 
 type Lang = 'es' | 'en';
@@ -73,17 +75,36 @@ function SunHours({ hours, lang }: Readonly<{ hours: number | null; lang: Lang }
   );
 }
 
+function srItem(e: SunCompareEntry, name: string, lang: Lang, t: (k: string) => string) {
+  const h = e.sunHours === null ? '?' : formatDecimal(e.sunHours, lang);
+  if (e.now.kind === 'none') return fill(t('suncmp.sr.none'), { n: name });
+  if (e.now.kind === 'night') return fill(t('suncmp.sr.night'), { n: name, h });
+  return fill(t('suncmp.sr.item'), { n: name, v: formatLux(e.now.lux, lang), h });
+}
+
+const GRID =
+  'grid grid-cols-[5.5rem_minmax(0,1fr)_2.5rem_3.25rem] items-center gap-x-2 gap-y-0';
+
 function Row({
   entry,
   name,
   leader,
   lang,
-}: Readonly<{ entry: SunCompareEntry; name: string; leader: boolean; lang: Lang }>) {
+  onSelect,
+}: Readonly<{
+  entry: SunCompareEntry;
+  name: string;
+  leader: boolean;
+  lang: Lang;
+  onSelect: () => void;
+}>) {
   const { t } = useLanguage();
-  const cls = entry.isCurrent ? 'bg-amber-100/60 font-bold' : '';
   return (
-    <li
-      className={`grid grid-cols-[5.5rem_minmax(0,1fr)_2.5rem_3.25rem] items-center gap-x-2 gap-y-0 rounded-lg px-1.5 py-1 text-[11px] text-slate-700 ${cls}`}
+    <ComparisonRow
+      label={srItem(entry, name, lang, t)}
+      isCurrent={entry.isCurrent}
+      onSelect={onSelect}
+      gridClass={GRID}
     >
       <span className="truncate" title={name}>
         {name}
@@ -99,30 +120,19 @@ function Row({
           {t('suncmp.best')}
         </span>
       )}
-    </li>
+    </ComparisonRow>
   );
 }
 
-function srItem(e: SunCompareEntry, name: string, lang: Lang, t: (k: string) => string) {
-  const h = e.sunHours === null ? '?' : formatDecimal(e.sunHours, lang);
-  if (e.now.kind === 'none') return fill(t('suncmp.sr.none'), { n: name });
-  if (e.now.kind === 'night') return fill(t('suncmp.sr.night'), { n: name, h });
-  return fill(t('suncmp.sr.item'), { n: name, v: formatLux(e.now.lux, lang), h });
-}
-
-export function SunComparison({ comparison, names }: Readonly<Props>) {
+export function SunComparison({ comparison, names, onSelect }: Readonly<Props>) {
   const { language, t } = useLanguage();
-  const list = comparison.entries
-    .map((e) => srItem(e, names[e.id] ?? e.id, language, t))
-    .join('; ');
   return (
     <section
       data-sun-compare
-      className="mb-3 rounded-xl bg-gradient-to-br from-amber-50 to-white border border-amber-100 p-2.5 text-slate-800"
+      className="rounded-xl bg-gradient-to-br from-amber-50 to-white border border-amber-100 p-2.5 text-slate-800"
     >
-      <p className="sr-only">{fill(t('suncmp.sr'), { list })}</p>
-      <div aria-hidden="true">
-        <div className="mb-1.5 flex items-center justify-between gap-2">
+      <div>
+        <div aria-hidden="true" className="mb-1.5 flex items-center justify-between gap-2">
           <h4 className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-slate-600">
             <Sun size={13} className="text-amber-500" />
             {t('suncmp.title')}
@@ -137,6 +147,7 @@ export function SunComparison({ comparison, names }: Readonly<Props>) {
               name={names[e.id] ?? e.id}
               leader={e.id === comparison.leaderId}
               lang={language}
+              onSelect={() => onSelect(e.id)}
             />
           ))}
         </ul>

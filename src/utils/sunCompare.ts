@@ -2,8 +2,6 @@ import { currentLight, DARK_LUX, type LightLevel } from './daylight';
 
 // Sunshine comparison for a fixed set of cities: current estimated light + today's sunshine hours.
 
-export const SUN_COMPARE_IDS = ['basel', 'barcelona', 'madrid', 'corral', 'lagartera'] as const;
-
 export interface SunCompareRow {
   id: string;
   direct?: number | null;

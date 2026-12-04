@@ -540,7 +540,7 @@ export function LongRangeOutlook({ location }: LongRangeOutlookProps) {
 
             {outlookBody}
 
-            <SeasonalAttribution variant="full" seas5Issue={outlook?.seas5Issue} />
+            <SeasonalAttribution seas5Issue={outlook?.seas5Issue} />
           </>
         )}
       </Card>
