@@ -3,7 +3,7 @@ import { PREDEFINED_LOCATIONS } from '../constants/locations';
 import type { Location } from '../types/weather';
 import { isAbortError } from '../utils/fetchUtils';
 
-// One request per predefined city (current felt temperature + light, today's sunshine), cached as a whole.
+// One request per city (predefined + saved locations) (current felt temperature + light, today's sunshine), cached as a whole.
 
 const CACHE_KEY = 'other_locations_cache_v4';
 const CACHE_TTL = 60 * 60 * 1000; // 1 hour
@@ -24,20 +24,28 @@ export interface CityComparisonData {
   } | null;
 }
 
-function readCache(): CityComparisonData[] | null {
+interface CacheEntry {
+  timestamp: number;
+  data: CityComparisonData[];
+}
+
+function readCache(): CacheEntry | null {
   try {
     const raw = localStorage.getItem(CACHE_KEY);
     if (!raw) return null;
-    const { timestamp, data } = JSON.parse(raw);
-    return Date.now() - timestamp < CACHE_TTL ? (data as CityComparisonData[]) : null;
+    const entry = JSON.parse(raw) as CacheEntry;
+    return Date.now() - entry.timestamp < CACHE_TTL ? entry : null;
   } catch {
     return null; // corrupt cache — fetch instead
   }
 }
 
-function writeCache(data: CityComparisonData[]) {
+// Only successful cities are stored, so a failed one is retried next time; the timestamp of a
+// still-valid cache is kept when cities are added (e.g. a newly saved location), so the TTL holds.
+function writeCache(data: CityComparisonData[], timestamp: number) {
   try {
-    localStorage.setItem(CACHE_KEY, JSON.stringify({ timestamp: Date.now(), data }));
+    const ok = data.filter((d) => d.weather);
+    localStorage.setItem(CACHE_KEY, JSON.stringify({ timestamp, data: ok }));
   } catch {
     /* storage full */
   }
@@ -69,25 +77,42 @@ async function fetchCity(loc: Location, signal: AbortSignal): Promise<CityCompar
   }
 }
 
-/** Data for all predefined cities; aborted when unmounted, only complete results are cached. */
-export function useCityComparison() {
-  const [data, setData] = useState<CityComparisonData[]>(() => readCache() ?? []);
+/** Cached rows for these locations, in the given order (missing ones left out). */
+function pick(rows: CityComparisonData[], locations: Location[]): CityComparisonData[] {
+  return locations.flatMap((l) => rows.filter((d) => d.location.id === l.id).slice(0, 1));
+}
+
+/**
+ * Data for the given locations (predefined cities + saved ones). Only locations not in the
+ * cache are fetched; requests are aborted when the list changes or on unmount.
+ */
+export function useCityComparison(locations: Location[]) {
+  const ids = locations.map((l) => l.id).join('|');
+  const [data, setData] = useState<CityComparisonData[]>(() =>
+    pick(readCache()?.data ?? [], locations),
+  );
   const [loading, setLoading] = useState(data.length === 0);
 
   useEffect(() => {
-    if (data.length > 0) return;
+    const cache = readCache();
+    const cached = cache?.data ?? [];
+    const missing = locations.filter((l) => !cached.some((d) => d.location.id === l.id));
+    if (missing.length === 0) {
+      setData(pick(cached, locations));
+      setLoading(false);
+      return;
+    }
     const controller = new AbortController();
-    void Promise.all(COMPARE_LOCATIONS.map((l) => fetchCity(l, controller.signal))).then(
-      (all) => {
-        if (controller.signal.aborted) return;
-        if (all.every((d) => d.weather)) writeCache(all);
-        setData(all);
-        setLoading(false);
-      },
-    );
+    void Promise.all(missing.map((l) => fetchCity(l, controller.signal))).then((fetched) => {
+      if (controller.signal.aborted) return;
+      const merged = [...cached, ...fetched];
+      writeCache(merged, cache?.timestamp ?? Date.now());
+      setData(pick(merged, locations));
+      setLoading(false);
+    });
     return () => controller.abort();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once on mount
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed by the location ids
+  }, [ids]);
 
   return { data, loading };
 }

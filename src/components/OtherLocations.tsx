@@ -1,6 +1,10 @@
 import { Globe } from 'lucide-react';
-import { PREDEFINED_LOCATIONS } from '../constants/locations';
-import { useCityComparison, type CityComparisonData } from '../hooks/useCityComparison';
+import { useMemo } from 'react';
+import {
+  COMPARE_LOCATIONS,
+  useCityComparison,
+  type CityComparisonData,
+} from '../hooks/useCityComparison';
 import { useLanguage } from '../hooks/useLanguage';
 import { useLocationContext } from '../hooks/useLocationContext';
 import type { Location } from '../types/weather';
@@ -12,7 +16,7 @@ import { TempComparison } from './TempComparison';
 import { Card } from './ui/Card';
 import { CardHeader } from './ui/CardHeader';
 
-// Comparison panel: "Sun now" (5 cities) + "Feels like now" (all predefined cities). Rows switch location.
+// Comparison panel: "Sun now" + "Feels like now" for all predefined cities and saved locations. Rows switch location.
 
 interface Props {
   currentLocation: Location;
@@ -61,15 +65,23 @@ function tempRows(data: CityComparisonData[]) {
 
 export function OtherLocations({ currentLocation }: Readonly<Props>) {
   const { language, t } = useLanguage();
-  const { setCurrentLocation } = useLocationContext();
-  const { data, loading } = useCityComparison();
+  const { setCurrentLocation, customLocations } = useLocationContext();
+  // Predefined cities + the user's saved locations (a saved duplicate id is skipped)
+  const locations = useMemo(
+    () => [
+      ...COMPARE_LOCATIONS,
+      ...customLocations.filter((c) => !COMPARE_LOCATIONS.some((l) => l.id === c.id)),
+    ],
+    [customLocations],
+  );
+  const { data, loading } = useCityComparison(locations);
 
   const select = (id: string) => {
-    const loc = PREDEFINED_LOCATIONS.find((l) => l.id === id);
+    const loc = locations.find((l) => l.id === id);
     if (loc) setCurrentLocation(loc);
   };
   const names = Object.fromEntries(
-    PREDEFINED_LOCATIONS.map((l) => [l.id, getTranslatedName(l, language)]),
+    locations.map((l) => [l.id, getTranslatedName(l, language)]),
   );
   const sun = buildSunComparison(sunRows(data), currentLocation.id);
   const temp = buildTempComparison(tempRows(data), currentLocation.id);
