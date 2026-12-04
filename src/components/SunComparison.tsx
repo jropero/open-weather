@@ -5,13 +5,14 @@ import { formatDecimal } from '../utils/format';
 import { luxBarPct } from '../utils/sunDays';
 import type { SunCompareEntry, SunComparison as Comparison } from '../utils/sunCompare';
 import { fill } from './summary/format';
-import { ComparisonRow } from './ComparisonRow';
+import { CityName, ComparisonRow } from './ComparisonRow';
 
 // "Sun now" block of the comparison panel: where is the light best right now, and how sunny is today.
 
 interface Props {
   comparison: Comparison;
   names: Record<string, string>;
+  saved: ReadonlySet<string>;
   onSelect: (id: string) => void;
 }
 
@@ -88,12 +89,14 @@ const GRID =
 function Row({
   entry,
   name,
+  saved,
   leader,
   lang,
   onSelect,
 }: Readonly<{
   entry: SunCompareEntry;
   name: string;
+  saved: boolean;
   leader: boolean;
   lang: Lang;
   onSelect: () => void;
@@ -101,14 +104,16 @@ function Row({
   const { t } = useLanguage();
   return (
     <ComparisonRow
-      label={srItem(entry, name, lang, t)}
+      label={
+        saved
+          ? `${srItem(entry, name, lang, t)}, ${t('cmp.saved')}`
+          : srItem(entry, name, lang, t)
+      }
       isCurrent={entry.isCurrent}
       onSelect={onSelect}
       gridClass={GRID}
     >
-      <span className="truncate" title={name}>
-        {name}
-      </span>
+      <CityName name={name} saved={saved} />
       <div className="flex min-w-0 items-center gap-1.5">
         <Bar entry={entry} />
       </div>
@@ -124,7 +129,7 @@ function Row({
   );
 }
 
-export function SunComparison({ comparison, names, onSelect }: Readonly<Props>) {
+export function SunComparison({ comparison, names, saved, onSelect }: Readonly<Props>) {
   const { language, t } = useLanguage();
   return (
     <section
@@ -145,6 +150,7 @@ export function SunComparison({ comparison, names, onSelect }: Readonly<Props>) 
               key={e.id}
               entry={e}
               name={names[e.id] ?? e.id}
+              saved={saved.has(e.id)}
               leader={e.id === comparison.leaderId}
               lang={language}
               onSelect={() => onSelect(e.id)}

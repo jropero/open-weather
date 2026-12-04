@@ -8,7 +8,7 @@ import {
   type TempCompareEntry,
   type TempComparison as Comparison,
 } from '../utils/tempCompare';
-import { ComparisonRow } from './ComparisonRow';
+import { CityName, ComparisonRow } from './ComparisonRow';
 import { fill } from './summary/format';
 
 // "Feels like now" block of the comparison panel: felt temperature per city + penguin / shrimp index.
@@ -16,6 +16,7 @@ import { fill } from './summary/format';
 interface Props {
   comparison: Comparison;
   names: Record<string, string>;
+  saved: ReadonlySet<string>;
   onSelect: (id: string) => void;
 }
 
@@ -77,12 +78,14 @@ function srLabel(e: TempCompareEntry, name: string, t: (k: string) => string): s
 function Row({
   entry,
   name,
+  saved,
   lo,
   hi,
   onSelect,
 }: Readonly<{
   entry: TempCompareEntry;
   name: string;
+  saved: boolean;
   lo: number;
   hi: number;
   onSelect: () => void;
@@ -90,14 +93,12 @@ function Row({
   const { t } = useLanguage();
   return (
     <ComparisonRow
-      label={srLabel(entry, name, t)}
+      label={saved ? `${srLabel(entry, name, t)}, ${t('cmp.saved')}` : srLabel(entry, name, t)}
       isCurrent={entry.isCurrent}
       onSelect={onSelect}
       gridClass={GRID}
     >
-      <span className="truncate" title={name}>
-        {name}
-      </span>
+      <CityName name={name} saved={saved} />
       <div className="flex min-w-0 items-center">
         <Bar entry={entry} lo={lo} hi={hi} />
       </div>
@@ -107,7 +108,7 @@ function Row({
   );
 }
 
-export function TempComparison({ comparison, names, onSelect }: Readonly<Props>) {
+export function TempComparison({ comparison, names, saved, onSelect }: Readonly<Props>) {
   const { t } = useLanguage();
   return (
     <section
@@ -127,6 +128,7 @@ export function TempComparison({ comparison, names, onSelect }: Readonly<Props>)
             key={e.id}
             entry={e}
             name={names[e.id] ?? e.id}
+            saved={saved.has(e.id)}
             lo={comparison.lo}
             hi={comparison.hi}
             onSelect={() => onSelect(e.id)}

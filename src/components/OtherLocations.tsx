@@ -80,6 +80,7 @@ export function OtherLocations({ currentLocation }: Readonly<Props>) {
     const loc = locations.find((l) => l.id === id);
     if (loc) setCurrentLocation(loc);
   };
+  const saved = useMemo(() => new Set(customLocations.map((c) => c.id)), [customLocations]);
   const names = Object.fromEntries(
     locations.map((l) => [l.id, getTranslatedName(l, language)]),
   );
@@ -92,8 +93,12 @@ export function OtherLocations({ currentLocation }: Readonly<Props>) {
   else
     body = (
       <>
-        {sun && <SunComparison comparison={sun} names={names} onSelect={select} />}
-        {temp && <TempComparison comparison={temp} names={names} onSelect={select} />}
+        {sun && (
+          <SunComparison comparison={sun} names={names} saved={saved} onSelect={select} />
+        )}
+        {temp && (
+          <TempComparison comparison={temp} names={names} saved={saved} onSelect={select} />
+        )}
       </>
     );
 

@@ -1,3 +1,4 @@
+import { Bookmark } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 interface Props {
@@ -48,5 +49,21 @@ export function ComparisonRow({
         {visual}
       </button>
     </li>
+  );
+}
+
+/** City name cell; saved (custom) locations get a small bookmark before the name. */
+export function CityName({ name, saved }: Readonly<{ name: string; saved: boolean }>) {
+  return (
+    <span className="flex min-w-0 items-center gap-1" title={name}>
+      {saved && (
+        <Bookmark
+          size={10}
+          aria-hidden="true"
+          className="shrink-0 fill-indigo-400 text-indigo-500"
+        />
+      )}
+      <span className="truncate">{name}</span>
+    </span>
   );
 }
