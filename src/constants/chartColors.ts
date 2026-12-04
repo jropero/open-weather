@@ -18,3 +18,18 @@ export const CHART_COLORS = {
   normalText: '#64748b', // slate-500
   selection: '#f43f5e',
 } as const;
+
+// Ensemble charts (light sheets): spaghetti members are neutral slate, each variable keeps one hue
+export const ENSEMBLE_COLORS = {
+  spaghetti: '#94a3b8', // slate-400
+  temperature: '#e11d48', // rose-600
+  rain: '#0ea5e9', // sky-500
+  sun: '#d97706', // amber-600
+  pressure: '#7c3aed', // violet-600
+  snowfall: '#0891b2', // cyan-600
+  wind: '#059669', // emerald-600
+  normal: '#475569', // slate-600 (dashed EC46 normal)
+  cursor: '#94a3b8',
+  weekLine: '#cbd5e1', // slate-300
+  lowConfidence: '#f59e0b', // amber-500 (area)
+} as const;

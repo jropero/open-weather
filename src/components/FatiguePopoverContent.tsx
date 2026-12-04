@@ -1,4 +1,5 @@
 import { useLanguage } from '../hooks/useLanguage';
+import { formatDecimal } from '../utils/format';
 import { getThomsDiscomfortIndex, getWindChillIndex } from '../utils/weatherCodes';
 
 interface PopoverBodyProps {
@@ -54,7 +55,7 @@ export function FatiguePopoverContent({
   thom,
   windChill,
 }: Readonly<FatiguePopoverContentProps>) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   if (polar && windChill) {
     return (
       <PopoverBody
@@ -70,7 +71,7 @@ export function FatiguePopoverContent({
   return (
     <PopoverBody
       title={t('hero.thom.title')}
-      value={`${thom.value.toFixed(1)} DI`}
+      value={`${formatDecimal(thom.value, language)} DI`}
       reasons={thom.reasons}
       footer={t('hero.thom.footer')}
       accentClass="text-indigo-300"

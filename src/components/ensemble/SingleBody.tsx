@@ -11,6 +11,7 @@ import {
 import type { XAxisTickContentProps } from 'recharts';
 import type { SeasonalPeriod } from '../../types/weather';
 import { useLanguage } from '../../hooks/useLanguage';
+import { CHART_COLORS, ENSEMBLE_COLORS } from '../../constants/chartColors';
 import { useNow } from '../../hooks/useNow';
 import { useEnsembleData } from '../../hooks/useEnsembleData';
 import { classifySpread, type EnsembleVar } from '../../utils/ensembleStats';
@@ -21,6 +22,7 @@ import {
   LoadingOrError,
   OUTER_BAND_OPACITY,
   SingleLegend,
+  SPAGHETTI_COLOR,
   SpaghettiLayer,
   SpreadBadge,
   capitalize,
@@ -32,6 +34,7 @@ import {
   useDayMarks,
   useDayTicks,
   useFmtTime,
+  useNumFmt,
   usePointNormals,
   useRangeMarks,
   useWeekLabel,
@@ -66,6 +69,7 @@ export function SingleBody({
   );
   const timeZone = location.timezone;
   const fmtTime = useFmtTime(timeZone);
+  const { fmtDec } = useNumFmt();
 
   const classification = useMemo(
     () => (points && points.length ? classifySpread(points, variable) : null),
@@ -111,8 +115,8 @@ export function SingleBody({
   const marks = useRangeMarks(points, weeks, range);
   const nowIndex = points?.length ? nowIndexOf(points, now) : null;
   const fmtValue = useCallback(
-    (v: number) => (variable === 'snowfall' ? v.toFixed(1) : String(Math.round(v))),
-    [variable],
+    (v: number) => (variable === 'snowfall' ? fmtDec(v) : String(Math.round(v))),
+    [variable, fmtDec],
   );
 
   const renderXTick = useCallback(
@@ -125,7 +129,7 @@ export function SingleBody({
           y={Number(rawY) + 13}
           textAnchor="middle"
           fontSize={10}
-          fill="#94a3b8"
+          fill={CHART_COLORS.axis}
         >
           {dayLabel(fmtTime, pt.time, range)}
         </text>
@@ -140,8 +144,8 @@ export function SingleBody({
       const pt = points?.[Number(label)];
       if (!row || !pt || row.mean === null) return null;
       return (
-        <div className="rounded-lg bg-slate-800/95 border border-white/10 px-2.5 py-1.5 text-[11px] text-slate-100 shadow-lg">
-          <div className="font-bold text-white mb-0.5">
+        <div className="rounded-lg bg-white border border-slate-200 px-2.5 py-1.5 text-[11px] text-slate-700 shadow-lg">
+          <div className="font-bold text-slate-900 mb-0.5">
             {capitalize(
               fmtTime(pt.time, {
                 weekday: 'short',
@@ -158,12 +162,12 @@ export function SingleBody({
             </b>
           </div>
           {row.p10 !== null && row.p90 !== null && (
-            <div className="text-slate-300">
+            <div className="text-slate-500">
               p10–p90: {fmtValue(row.p10)}–{fmtValue(row.p90)} {meta.unit}
             </div>
           )}
           {row.normal !== null && (
-            <div className="text-slate-300">
+            <div className="text-slate-500">
               {t('ensemble.tooltip.normal')}: {fmtValue(row.normal)} {meta.unit}
             </div>
           )}
@@ -185,12 +189,12 @@ export function SingleBody({
 
   return (
     <>
-      <figure className="mt-3 rounded-2xl bg-slate-900/80 border border-white/10 overflow-hidden m-0">
+      <figure className="mt-3 rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden m-0">
         <figcaption className="flex items-center justify-between gap-2 px-3 pt-2 pb-0">
-          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+          <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
             {t(meta.labelKey)}
           </span>
-          <span className="text-[10px] font-semibold text-slate-400">{meta.unit}</span>
+          <span className="text-[10px] font-semibold text-slate-500">{meta.unit}</span>
         </figcaption>
         <div style={{ height: chartHeight }}>
           <ResponsiveContainer width="100%" height="100%" onResize={onResize}>
@@ -212,35 +216,30 @@ export function SingleBody({
                 domain={yDomain}
                 allowDataOverflow
                 tickFormatter={(v: number) => (Number.isInteger(v) ? String(v) : fmtValue(v))}
-                tick={{ fill: '#94a3b8', fontSize: 10, fontWeight: 600 }}
+                tick={{ fill: CHART_COLORS.axis, fontSize: 10, fontWeight: 600 }}
                 axisLine={false}
                 tickLine={false}
                 width={40}
               />
               {midnights.map((idx) => (
-                <ReferenceLine
-                  key={idx}
-                  x={idx}
-                  yAxisId="main"
-                  stroke="rgba(255,255,255,0.08)"
-                />
+                <ReferenceLine key={idx} x={idx} yAxisId="main" stroke={CHART_COLORS.grid} />
               ))}
               {rangeDecor(marks, 'main', chartData.length - 1, weekLabel)}
               {nowIndex !== null && (
                 <ReferenceLine
                   x={nowIndex}
                   yAxisId="main"
-                  stroke="rgba(255,255,255,0.45)"
+                  stroke={CHART_COLORS.marker}
                   strokeDasharray="2 3"
                   label={{
                     value: t('ensemble.legend.now'),
                     position: 'insideTopLeft',
-                    fill: '#cbd5e1',
+                    fill: CHART_COLORS.axisStrong,
                     fontSize: 9,
                   }}
                 />
               )}
-              <SpaghettiLayer points={points} color={meta.color} yAxisId="main" />
+              <SpaghettiLayer points={points} color={SPAGHETTI_COLOR} yAxisId="main" />
               <BandLayer
                 points={points}
                 low="p10"
@@ -263,7 +262,7 @@ export function SingleBody({
                 <Line
                   dataKey="normal"
                   yAxisId="main"
-                  stroke="#e2e8f0"
+                  stroke={ENSEMBLE_COLORS.normal}
                   strokeWidth={1.25}
                   strokeDasharray="5 4"
                   dot={false}
@@ -277,12 +276,12 @@ export function SingleBody({
                 stroke={meta.color}
                 strokeWidth={2.5}
                 dot={false}
-                activeDot={{ r: 3, fill: meta.color, stroke: '#0f172a' }}
+                activeDot={{ r: 3, fill: meta.color, stroke: '#ffffff' }}
                 isAnimationActive={false}
               />
               <Tooltip
                 content={renderTooltip}
-                cursor={{ stroke: 'rgba(255,255,255,0.25)' }}
+                cursor={{ stroke: ENSEMBLE_COLORS.cursor }}
                 isAnimationActive={false}
               />
             </ComposedChart>
@@ -297,7 +296,7 @@ export function SingleBody({
       {classification && (
         <div className="mt-4">
           <SpreadBadge label={classification.label} />
-          <p className="mt-2 text-[11px] text-slate-400 leading-relaxed">
+          <p className="mt-2 text-[11px] text-slate-500 leading-relaxed">
             {t(`ensemble.spread.${classification.label}.detail`)}
           </p>
         </div>

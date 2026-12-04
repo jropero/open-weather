@@ -11,16 +11,24 @@ import {
   Tooltip,
 } from 'recharts';
 import {
-  X,
-  Thermometer,
+  Cloud,
   CloudRain,
+  CloudSnow,
+  CloudSun,
   Gauge,
-  Sun,
+  History,
+  Scale,
   Snowflake,
+  Sun,
+  Thermometer,
+  TriangleAlert,
   type LucideIcon,
 } from 'lucide-react';
 import type { Location, SeasonalPeriod, SeasonalVariable } from '../types/weather';
 import { useLanguage } from '../hooks/useLanguage';
+import { CHART_COLORS } from '../constants/chartColors';
+import { localizeDecimal } from '../utils/format';
+import { DialogHeader } from './ui/DialogHeader';
 import { useHistoricalClimate } from '../hooks/useHistoricalClimate';
 import {
   getHolisticSummaryKey,
@@ -69,18 +77,29 @@ function levelOf(
   );
 }
 
+interface SummaryVisual {
+  Icon: LucideIcon;
+  cls: string;
+}
+
 // eslint-disable-next-line sonarjs/cognitive-complexity
-function getSummaryEmoji(levels: Record<SeasonalVariable, AnomalyLevel | null>): string {
+function getSummaryVisual(
+  levels: Record<SeasonalVariable, AnomalyLevel | null>,
+): SummaryVisual {
   const temp = levels.temperature ?? 0;
   const precip = levels.precipitation ?? 0;
   const sun = levels.sunshine ?? 0;
-  if (temp > 0 && precip < 0) return '☀️';
-  if (precip > 0) return temp < 0 ? '🌨' : '🌧';
-  if (temp > 0) return '🌡';
-  if (temp < 0) return '❄️';
-  if (sun < 0) return '☁️';
-  if (sun > 0) return '🌤';
-  return '⚖️';
+  if (temp > 0 && precip < 0) return { Icon: Sun, cls: 'bg-amber-100 text-amber-600' };
+  if (precip > 0) {
+    return temp < 0
+      ? { Icon: CloudSnow, cls: 'bg-sky-100 text-sky-600' }
+      : { Icon: CloudRain, cls: 'bg-sky-100 text-sky-600' };
+  }
+  if (temp > 0) return { Icon: Thermometer, cls: 'bg-orange-100 text-orange-600' };
+  if (temp < 0) return { Icon: Snowflake, cls: 'bg-sky-100 text-sky-600' };
+  if (sun < 0) return { Icon: Cloud, cls: 'bg-slate-200 text-slate-600' };
+  if (sun > 0) return { Icon: CloudSun, cls: 'bg-amber-100 text-amber-600' };
+  return { Icon: Scale, cls: 'bg-slate-200 text-slate-600' };
 }
 
 // ---- Comparison label ("above/below N of last M years") -------------------
@@ -157,6 +176,8 @@ function MiniBarChart({
   days: number;
   t: T;
 }) {
+  const { language } = useLanguage();
+  const loc = (x: string) => localizeDecimal(x, language);
   if (!years.length) return <div className="flex-1 h-[88px]" />;
   const diverging = DIVERGING.has(variable) && climMean !== null;
 
@@ -193,16 +214,16 @@ function MiniBarChart({
     const d = active ? (payload?.[0]?.payload as BarEntry | undefined) : undefined;
     if (!d || d.raw === null) return null;
     return (
-      <div className="rounded-md bg-slate-800/95 border border-white/10 px-2 py-1 text-[10px] text-slate-100 shadow-lg whitespace-nowrap">
-        <b className="text-white">
+      <div className="rounded-md bg-white border border-slate-200 px-2 py-1 text-[10px] text-slate-700 shadow-lg whitespace-nowrap">
+        <b className="text-slate-900">
           {d.isForecast ? t('climate.adjusted') : d.year.replace("'", '20')}
         </b>
         {': '}
-        {formatAbsolute(variable, d.raw)}
+        {loc(formatAbsolute(variable, d.raw))}
         {climMean !== null && (
-          <span className="text-slate-300">
+          <span className="text-slate-500">
             {' '}
-            ({fmtBarValue(variable, d.raw - climMean, true)} vs {t('climate.era5_avg')})
+            ({loc(fmtBarValue(variable, d.raw - climMean, true))} vs {t('climate.era5_avg')})
           </span>
         )}
       </div>
@@ -219,7 +240,7 @@ function MiniBarChart({
         >
           <XAxis
             dataKey="year"
-            tick={{ fontSize: 9, fill: '#94a3b8' }}
+            tick={{ fontSize: 9, fill: CHART_COLORS.axis }}
             axisLine={false}
             tickLine={false}
             interval={0}
@@ -228,13 +249,13 @@ function MiniBarChart({
           <YAxis hide domain={domain} allowDataOverflow />
           <Tooltip
             content={renderTooltip}
-            cursor={{ fill: 'rgba(255,255,255,0.06)' }}
+            cursor={{ fill: 'rgba(100,116,139,0.1)' }}
             isAnimationActive={false}
           />
           {climMean !== null && (
             <ReferenceLine
               y={diverging ? 0 : climMean}
-              stroke="rgba(255,255,255,0.45)"
+              stroke={CHART_COLORS.marker}
               strokeDasharray="3 3"
             />
           )}
@@ -244,7 +265,7 @@ function MiniBarChart({
                 key={index}
                 fill={d.color}
                 fillOpacity={d.isForecast ? 1 : 0.75}
-                stroke={d.isForecast ? '#ffffff' : 'none'}
+                stroke={d.isForecast ? CHART_COLORS.axisStrong : 'none'}
                 strokeWidth={d.isForecast ? 1.5 : 0}
               />
             ))}
@@ -266,12 +287,12 @@ function MiniBarChart({
                   <text
                     x={x + width / 2}
                     y={d.bar >= 0 ? top - 3 : top + 10}
-                    fill="#ffffff"
+                    fill={CHART_COLORS.axisStrong}
                     fontSize={9}
                     fontWeight={700}
                     textAnchor="middle"
                   >
-                    {fmtBarValue(variable, d.bar, diverging)}
+                    {loc(fmtBarValue(variable, d.bar, diverging))}
                   </text>
                 );
               }}
@@ -306,8 +327,8 @@ function formatAnalogueLabel(a: AnalogueYear, locale: string, t: T): string {
 function SkeletonStrip() {
   return (
     <div className="flex items-center gap-2 py-1 animate-pulse">
-      <div className="w-20 h-3 bg-white/10 rounded" />
-      <div className="flex-1 h-[72px] bg-white/10 rounded" />
+      <div className="w-20 h-3 bg-slate-100 rounded" />
+      <div className="flex-1 h-[72px] bg-slate-100 rounded" />
     </div>
   );
 }
@@ -333,6 +354,8 @@ function Strips({
   period: SeasonalPeriod;
   t: T;
 }) {
+  const { language } = useLanguage();
+  const loc = (x: string) => localizeDecimal(x, language);
   return (
     <div className="mt-4 flex flex-col gap-3">
       {visibleVars(result, period).map((v) => {
@@ -343,8 +366,8 @@ function Strips({
           <div key={v}>
             <div className="flex items-center gap-2">
               <div className="w-20 flex items-center gap-1 shrink-0">
-                <Icon size={11} className="shrink-0 text-slate-400" aria-hidden />
-                <span className="text-[10px] text-slate-200 font-medium leading-tight">
+                <Icon size={11} className="shrink-0 text-slate-500" aria-hidden />
+                <span className="text-[10px] text-slate-700 font-medium leading-tight">
                   {t(`seasonal.var.${v}`)}
                 </span>
               </div>
@@ -359,15 +382,15 @@ function Strips({
               />
             </div>
             <div className="pl-[88px] mt-0.5 space-y-px">
-              <p className="text-[10px] text-slate-200 leading-snug">
+              <p className="text-[10px] text-slate-700 leading-snug">
                 {comparisonLabel(v, result.aboveCount[v], result.totalYears, t)}
               </p>
-              <p className="text-[10px] text-slate-400 leading-snug">
-                {t('climate.adjusted')}: {formatAbsolute(v, fv)}
+              <p className="text-[10px] text-slate-500 leading-snug">
+                {t('climate.adjusted')}: {loc(formatAbsolute(v, fv))}
                 {cm !== null && (
                   <>
                     {' · '}
-                    {t('climate.era5_avg')}: {formatAbsolute(v, cm)}
+                    {t('climate.era5_avg')}: {loc(formatAbsolute(v, cm))}
                   </>
                 )}
               </p>
@@ -427,13 +450,14 @@ export function ClimateDetailView({ location, period, onClose }: Props) {
     ALL_VARS.map((v) => [v, classifyAnomaly(v, period.values[v], period.days)?.level ?? null]),
   ) as Record<SeasonalVariable, AnomalyLevel | null>;
 
+  const summaryVisual = getSummaryVisual(levels);
   let climateBody: React.ReactNode = null;
   if (loading) {
     climateBody = (
       <div className="mt-4 flex flex-col gap-3">
         <div className="animate-pulse flex gap-2">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="flex-1 h-12 bg-white/10 rounded-xl" />
+            <div key={i} className="flex-1 h-12 bg-slate-100 rounded-xl" />
           ))}
         </div>
         {[0, 1, 2].map((i) => (
@@ -444,10 +468,8 @@ export function ClimateDetailView({ location, period, onClose }: Props) {
   } else if (error) {
     climateBody = (
       <div className="mt-4 flex flex-col items-center gap-2 py-6" role="alert">
-        <span className="text-2xl" aria-hidden>
-          ⚠️
-        </span>
-        <p className="text-sm text-slate-300 text-center">{t('climate.error')}</p>
+        <TriangleAlert size={24} className="text-amber-500" aria-hidden />
+        <p className="text-sm text-slate-600 text-center">{t('climate.error')}</p>
       </div>
     );
   } else if (result) {
@@ -455,39 +477,41 @@ export function ClimateDetailView({ location, period, onClose }: Props) {
       <>
         {/* Analogue years */}
         <div className="mt-4">
-          <p className="text-[11px] text-slate-300 mb-2">{t('climate.analogues.label')}</p>
+          <p className="text-[11px] font-medium text-slate-600 mb-2">
+            {t('climate.analogues.label')}
+          </p>
           <div className="flex gap-2">
             {result.analogues.length === 0 ? (
-              <p className="text-xs text-slate-400">—</p>
+              <p className="text-xs text-slate-500">—</p>
             ) : (
               result.analogues.map((a) => {
                 const pct = Math.round(a.similarity * 100);
                 const desc = t('climate.analogues.similarity')
                   .replace('{n}', String(pct))
-                  .replace('{d}', a.distance.toFixed(1));
+                  .replace('{d}', localizeDecimal(a.distance.toFixed(1), language));
                 return (
                   <div
                     key={`${a.year}_${a.month ?? a.seasonKey}`}
                     className="flex-1 min-w-0"
                     title={desc}
                   >
-                    <div className="bg-white/10 rounded-xl px-2 py-2 text-center">
-                      <span className="text-sm font-bold text-white block leading-tight">
+                    <div className="bg-slate-100 rounded-xl px-2 py-2 text-center">
+                      <span className="text-sm font-bold text-slate-800 block leading-tight">
                         {formatAnalogueLabel(a, locale, t)}
                       </span>
                     </div>
                     <div
-                      className="mt-1 h-1 bg-white/20 rounded-full overflow-hidden"
+                      className="mt-1 h-1 bg-slate-200 rounded-full overflow-hidden"
                       aria-hidden="true"
                     >
                       <div
-                        className="h-full bg-indigo-400 rounded-full"
+                        className="h-full bg-indigo-500 rounded-full"
                         style={{ width: `${pct}%` }}
                       />
                     </div>
-                    <p className="mt-0.5 text-[10px] text-slate-400 text-center tabular-nums">
+                    <p className="mt-0.5 text-[10px] text-slate-500 text-center tabular-nums">
                       <span aria-hidden="true">
-                        {pct}% · Δ{a.distance.toFixed(1)}σ
+                        {pct}% · Δ{localizeDecimal(a.distance.toFixed(1), language)}σ
                       </span>
                       <span className="sr-only">{desc}</span>
                     </p>
@@ -496,12 +520,12 @@ export function ClimateDetailView({ location, period, onClose }: Props) {
               })
             )}
           </div>
-          <p className="mt-2 text-[10px] text-slate-400">{t('climate.analogues.note')}</p>
+          <p className="mt-2 text-[10px] text-slate-500">{t('climate.analogues.note')}</p>
         </div>
 
         <Strips result={result} period={period} t={t} />
 
-        <p className="mt-4 text-[10px] text-slate-400 leading-relaxed">
+        <p className="mt-4 text-[10px] text-slate-500 leading-relaxed">
           {t('climate.footnote')
             .replace('{start}', String(result.stripYears[0] ?? '…'))
             .replace('{end}', String(result.stripYears.at(-1) ?? '…'))}
@@ -522,35 +546,28 @@ export function ClimateDetailView({ location, period, onClose }: Props) {
         if (e.target === e.currentTarget) e.currentTarget.close();
       }}
       aria-labelledby="climate-detail-title"
-      className="open:flex flex-col w-full max-w-none sm:max-w-2xl max-h-[92dvh] m-0 mt-auto sm:m-auto p-0 rounded-t-3xl sm:rounded-3xl bg-slate-950 text-white shadow-2xl overflow-hidden backdrop:bg-black/70 backdrop:backdrop-blur-sm"
+      className="open:flex flex-col w-full max-w-none sm:max-w-2xl max-h-[92dvh] m-0 mt-auto sm:m-auto p-0 rounded-t-3xl sm:rounded-3xl bg-white text-slate-800 shadow-2xl overflow-hidden backdrop:bg-black/60 backdrop:backdrop-blur-sm"
     >
-      <header className="flex items-start justify-between gap-3 px-5 py-4 bg-slate-900 shrink-0 border-b border-white/10">
-        <div className="min-w-0">
-          <h2
-            id="climate-detail-title"
-            className="text-base font-bold leading-tight text-white"
-          >
-            {capitalize(periodLabel())}
-          </h2>
-          <p className="text-xs text-slate-400 mt-0.5">{location.name}</p>
-        </div>
-        <button
-          type="button"
-          onClick={() => dialogRef.current?.close()}
-          aria-label={t('summary.close')}
-          className="p-2 bg-white/10 hover:bg-white/20 rounded-full transition-colors shrink-0"
-        >
-          <X size={18} />
-        </button>
-      </header>
+      <DialogHeader
+        icon={History}
+        tint="amber"
+        titleId="climate-detail-title"
+        title={capitalize(periodLabel())}
+        subtitle={location.name}
+        onClose={() => dialogRef.current?.close()}
+        closeLabel={t('summary.close')}
+      />
 
       <div className="flex-1 min-h-0 overflow-y-auto px-4 pb-5">
         {/* Holistic summary */}
-        <div className="mt-4 rounded-2xl bg-white/10 border border-white/10 px-4 py-3 flex items-start gap-3">
-          <span className="text-2xl leading-none shrink-0" aria-hidden>
-            {getSummaryEmoji(levels)}
+        <div className="mt-4 rounded-2xl bg-slate-50 border border-slate-100 px-4 py-3 flex items-start gap-3">
+          <span
+            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${summaryVisual.cls}`}
+            aria-hidden
+          >
+            <summaryVisual.Icon size={18} />
           </span>
-          <p className="text-sm text-slate-100 leading-snug">
+          <p className="text-sm text-slate-700 leading-snug">
             {t(getHolisticSummaryKey(levels))}
           </p>
         </div>

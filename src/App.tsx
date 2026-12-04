@@ -32,6 +32,8 @@ import { getPenguinFelt, penguinCount } from './utils/tempCompare';
 import { TodayTomorrowSummary } from './components/TodayTomorrowSummary';
 import { RainStrip } from './components/RainStrip';
 import { HeroCritters } from './components/HeroCritters';
+import { GlassTile } from './components/ui/GlassTile';
+import { formatDecimal } from './utils/format';
 import { SunDaysCard } from './components/SunDaysCard';
 import { HeroIcon } from './components/HeroIcon';
 import { ConditionLine } from './components/ConditionLine';
@@ -53,6 +55,10 @@ const HelpModal = React.lazy(() =>
 const LongRangeOutlook = React.lazy(() =>
   import('./components/LongRangeOutlook').then((m) => ({ default: m.LongRangeOutlook })),
 );
+
+// Hero critter tiles share the glass tile family (same header type as the sun card's "HOY")
+const CRITTER_TILE = 'mx-auto mb-3 flex w-full max-w-sm flex-col items-center gap-1';
+const HERO_TILE_LABEL = 'text-xs font-black uppercase tracking-wider';
 
 // eslint-disable-next-line sonarjs/cognitive-complexity
 function WeatherDashboard() {
@@ -459,7 +465,9 @@ function WeatherDashboard() {
                     }}
                   />
                 </div>
-                <span className="text-[11px] font-black">{currentMigraineRisk.score}</span>
+                <span className="text-[11px] font-black tabular-nums">
+                  {currentMigraineRisk.score}
+                </span>
                 {/* Zero-width wrapper: the level word never widens the gauge column */}
                 <span
                   className="absolute left-1/2 top-full mt-0.5 flex w-0 justify-center overflow-visible"
@@ -531,7 +539,10 @@ function WeatherDashboard() {
                         }}
                       />
                     </div>
-                    <span className="text-[11px] font-black" title={t('hero.wci.title')}>
+                    <span
+                      className="text-[11px] font-black tabular-nums"
+                      title={t('hero.wci.title')}
+                    >
                       {Math.round(currentWindChill.value)}
                     </span>
                   </>
@@ -548,7 +559,7 @@ function WeatherDashboard() {
                         }}
                       />
                     </div>
-                    <span className="text-[11px] font-black">
+                    <span className="text-[11px] font-black tabular-nums">
                       {Math.round(currentThom.value)}
                     </span>
                   </>
@@ -596,34 +607,32 @@ function WeatherDashboard() {
 
             {/* Shrimp Progress Bar */}
             {Math.floor(Math.max(0, currentThom.value - 15) / 3) > 0 && (
-              <div className="flex flex-col items-center gap-1 mt-2 mb-3">
-                <span className="text-[9px] font-bold tracking-widest opacity-75 uppercase">
+              <GlassTile className={CRITTER_TILE}>
+                <span className={HERO_TILE_LABEL}>
                   {language === 'en' ? 'Shrimp Fatigue' : 'Índice Gamba'}
                 </span>
                 <HeroCritters
                   kind="shrimp"
                   activeCount={Math.min(4, Math.floor(Math.max(0, currentThom.value - 15) / 3))}
                 />
-                <span className="text-[10px] font-mono font-bold text-white/70">
-                  Thom: {currentThom.value.toFixed(1)} DI
+                <span className="text-[10px] font-mono font-bold tabular-nums text-white/70">
+                  Thom: {formatDecimal(currentThom.value, language)} DI
                 </span>
-              </div>
+              </GlassTile>
             )}
 
             {/* Penguin Wind Chill (winter) */}
             {data.current.temperature < 10 && currentWindChill && (
-              <div className="flex flex-col items-center gap-1 mt-2 mb-3">
-                <span className="text-[9px] font-bold tracking-widest opacity-75 uppercase">
-                  {isEn ? 'Wind Chill' : 'Índice Polar'}
-                </span>
+              <GlassTile className={CRITTER_TILE}>
+                <span className={HERO_TILE_LABEL}>{isEn ? 'Wind Chill' : 'Índice Polar'}</span>
                 <HeroCritters
                   kind="penguin"
                   activeCount={penguinCount(currentWindChill.value)}
                 />
-                <span className="text-[10px] font-mono font-bold text-white/70">
+                <span className="text-[10px] font-mono font-bold tabular-nums text-white/70">
                   {t('hero.penguin.felt').replace('{n}', String(penguinFelt))}
                 </span>
-              </div>
+              </GlassTile>
             )}
 
             {/* Today & Tomorrow: one teaser line, details in a dialog */}

@@ -29,7 +29,7 @@ export function Segmented<T extends string | number>({
           type="button"
           onClick={() => onChange(o.value)}
           aria-pressed={value === o.value}
-          className={`flex-1 rounded-full py-1 text-[11px] font-bold transition-colors ${
+          className={`flex-1 whitespace-nowrap rounded-full px-2 py-1 text-[11px] font-bold transition-colors ${
             value === o.value ? SEGMENT_ACTIVE[tint] : 'text-slate-500 hover:bg-white/70'
           }`}
         >

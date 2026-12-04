@@ -1,15 +1,22 @@
 import { useState } from 'react';
 import {
+  CloudFog,
   CloudLightning,
+  Flame,
   Gauge,
+  Moon,
   Snowflake,
+  Thermometer,
+  ThermometerSnowflake,
   Tornado,
-  TriangleAlert,
+  Waves,
   Wind,
   type LucideIcon,
 } from 'lucide-react';
 import type { WeatherData } from '../types/weather';
 import { useLanguage } from '../hooks/useLanguage';
+import { localizeDecimal } from '../utils/format';
+import { GlassTile } from './ui/GlassTile';
 import {
   formatLeadTime,
   isWindTileLevel,
@@ -44,18 +51,13 @@ interface Chip {
   key: string;
   severity: number; // higher = shown first
   cls: string;
-  emoji: string;
   label: string;
   value?: string;
   title?: string;
-  /** lucide icon for the urgent banner */
-  Icon?: LucideIcon;
+  Icon: LucideIcon;
 }
 
 const MAX_VISIBLE = 4;
-
-const TILE =
-  'min-w-0 rounded-2xl py-1.5 px-3 text-left text-xs border shadow-md backdrop-blur-md text-white transition-colors hover:brightness-110 outline-none focus-visible:ring-2 focus-visible:ring-white/70';
 
 const NEUTRAL = 'bg-white/20 border-white/10';
 const AMBER = 'bg-amber-500/30 border-amber-400/40';
@@ -87,7 +89,6 @@ function pressureChip(
     Icon: Gauge,
     severity,
     cls,
-    emoji: '🧭',
     label: isEn ? 'Pressure' : 'Presión',
     value: `${arrow(d)}${abs1(d)} hPa ${isEn ? `past ${span}h` : `últ. ${span}h`}${drop ? ' ⚡' : ''}`,
     title: isEn
@@ -110,7 +111,7 @@ function tempChip(d3: number | null, d6: number | null, isEn: boolean): Chip | n
     key: 'temp',
     severity,
     cls,
-    emoji: '🌡️',
+    Icon: Thermometer,
     label: 'Temp',
     value: `${arrow(d)}${abs1(d)}° ${isEn ? `next ${span}h` : `próx. ${span}h`}`,
     title: isEn
@@ -121,46 +122,46 @@ function tempChip(d3: number | null, d6: number | null, isEn: boolean): Chip | n
 
 const WIND: Record<
   Exclude<WindAlert['level'], 'breezy'>,
-  { severity: number; cls: string; emoji: string; es: string; en: string }
+  { severity: number; cls: string; Icon: LucideIcon; es: string; en: string }
 > = {
   storm: {
     severity: 95,
     cls: 'bg-red-600/40 border-red-400/50',
-    emoji: '🌪️',
+    Icon: Tornado,
     es: 'Borrasca',
     en: 'Storm',
   },
   gale: {
     severity: 80,
     cls: 'bg-orange-500/35 border-orange-400/45',
-    emoji: '💨',
+    Icon: Wind,
     es: 'Vendaval',
     en: 'Gale',
   },
-  strong: { severity: 55, cls: AMBER, emoji: '🌬️', es: 'Viento fuerte', en: 'Strong wind' },
+  strong: { severity: 55, cls: AMBER, Icon: Wind, es: 'Viento fuerte', en: 'Strong wind' },
 };
 
-const NIGHT: Record<NightType, { severity: number; cls: string; emoji: string }> = {
-  ecuatorial: { severity: 65, cls: 'bg-purple-500/30 border-purple-400/40', emoji: '🌊' },
-  torrida: { severity: 62, cls: RED, emoji: '🔥' },
-  tropical: { severity: 35, cls: 'bg-amber-500/20 border-amber-400/30', emoji: '🌙' },
+const NIGHT: Record<NightType, { severity: number; cls: string; Icon: LucideIcon }> = {
+  ecuatorial: { severity: 65, cls: 'bg-purple-500/30 border-purple-400/40', Icon: Waves },
+  torrida: { severity: 62, cls: RED, Icon: Flame },
+  tropical: { severity: 35, cls: 'bg-amber-500/20 border-amber-400/30', Icon: Moon },
 };
 
 const FROST: Record<
   FrostType,
-  { severity: number; cls: string; emoji: string; es: string; en: string }
+  { severity: number; cls: string; Icon: LucideIcon; es: string; en: string }
 > = {
   ice: {
     severity: 90,
     cls: 'bg-cyan-900/40 border-cyan-400/40',
-    emoji: '🧊',
+    Icon: Snowflake,
     es: 'Hielo esta noche',
     en: 'Ice tonight',
   },
   frost: {
     severity: 60,
     cls: 'bg-slate-700/40 border-slate-400/30',
-    emoji: '🌨️',
+    Icon: ThermometerSnowflake,
     es: 'Riesgo helada',
     en: 'Frost risk',
   },
@@ -183,10 +184,9 @@ function buildChips(p: Props, isEn: boolean, t: (k: string) => string): Chip[] {
     const w = WIND[p.windAlert.level as keyof typeof WIND];
     push({
       key: 'wind',
-      Icon: p.windAlert.level === 'storm' ? Tornado : Wind,
+      Icon: w.Icon,
       severity: w.severity,
       cls: w.cls,
-      emoji: w.emoji,
       label: isEn ? w.en : w.es,
       value: `${p.windAlert.gusts} km/h ${formatLeadTime(p.windAlert.minutesFromNow, isEn)}`,
     });
@@ -196,8 +196,8 @@ function buildChips(p: Props, isEn: boolean, t: (k: string) => string): Chip[] {
     push({
       key: 'night',
       severity: n.severity,
+      Icon: n.Icon,
       cls: n.cls,
-      emoji: n.emoji,
       label: t(`label.night_${p.nightType}`),
     });
   }
@@ -205,10 +205,9 @@ function buildChips(p: Props, isEn: boolean, t: (k: string) => string): Chip[] {
     const f = FROST[p.frostType];
     push({
       key: 'frost',
-      Icon: Snowflake,
+      Icon: f.Icon,
       severity: f.severity,
       cls: f.cls,
-      emoji: f.emoji,
       label: isEn ? f.en : f.es,
     });
   }
@@ -222,7 +221,6 @@ function buildChips(p: Props, isEn: boolean, t: (k: string) => string): Chip[] {
       Icon: CloudLightning,
       severity: s.severity,
       cls: s.cls,
-      emoji: '⛈️',
       label: isEn ? 'Storm' : 'Tormenta',
       value: p.stormPotential.label,
     });
@@ -234,16 +232,34 @@ function buildChips(p: Props, isEn: boolean, t: (k: string) => string): Chip[] {
       key: 'fog',
       severity: rime ? 48 : 40,
       cls: 'bg-zinc-500/30 border-zinc-400/40',
-      emoji: '🌫️',
+      Icon: CloudFog,
       label: isEn ? fog.en : fog.es,
     });
   }
   // Stable sort: equal severity keeps the order above (trends → wind → conditions). Rain lives in RainStrip.
-  return chips.sort((a, b) => b.severity - a.severity);
+  const lang = isEn ? 'en' : 'es';
+  return chips
+    .map((c) => (c.value ? { ...c, value: localizeDecimal(c.value, lang) } : c))
+    .sort((a, b) => b.severity - a.severity);
 }
 
-const SINGLE_TILE =
-  'col-span-2 justify-self-center w-fit max-w-full rounded-2xl py-1 px-2.5 text-left text-xs border shadow-md backdrop-blur-md text-white transition-colors hover:brightness-110 outline-none focus-visible:ring-2 focus-visible:ring-white/70';
+const TILE = 'min-w-0 text-xs';
+const SINGLE_TILE = 'col-span-2 justify-self-center w-fit max-w-full text-xs';
+
+// Small round icon chip, same idea as the urgent banner's
+function TileIcon({
+  Icon,
+  className = 'size-5',
+}: Readonly<{ Icon: LucideIcon; className?: string }>) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`flex shrink-0 items-center justify-center rounded-full bg-white/20 ${className}`}
+    >
+      <Icon size={12} strokeWidth={2.25} />
+    </span>
+  );
+}
 
 function Tile({
   chip: c,
@@ -253,65 +269,70 @@ function Tile({
 }: Readonly<{ chip: Chip; single: boolean; spanBoth: boolean; onClick?: () => void }>) {
   if (single)
     return (
-      <button
-        type="button"
+      <GlassTile
+        as="button"
         onClick={onClick}
         aria-haspopup="dialog"
         title={c.title}
-        className={`${SINGLE_TILE} ${c.cls}`}
+        colorClass={c.cls}
+        className={SINGLE_TILE}
       >
-        <span aria-hidden="true">{c.emoji}</span>{' '}
-        <span className="font-bold opacity-90">{c.label}</span>
-        {c.value && <span className="font-black tabular-nums"> · {c.value}</span>}
-      </button>
+        <span className="flex items-center gap-1.5">
+          <TileIcon Icon={c.Icon} />
+          <span className="font-bold opacity-90">{c.label}</span>
+          {c.value && <span className="font-black tabular-nums">· {c.value}</span>}
+        </span>
+      </GlassTile>
     );
   return (
-    <button
-      type="button"
+    <GlassTile
+      as="button"
       onClick={onClick}
       aria-haspopup="dialog"
       title={c.title}
-      className={`${TILE} ${c.cls} ${spanBoth ? 'col-span-2 w-[calc(50%-0.25rem)] justify-self-center' : ''}`}
+      colorClass={c.cls}
+      className={`${TILE} ${spanBoth ? 'col-span-2 w-[calc(50%-0.25rem)] justify-self-center' : ''}`}
     >
       <span className="flex items-center gap-1.5 font-bold">
-        <span aria-hidden="true">{c.emoji}</span>
+        <TileIcon Icon={c.Icon} />
         <span className="truncate opacity-90">{c.label}</span>
       </span>
-      {c.value && <span className="block font-black tabular-nums truncate">{c.value}</span>}
-    </button>
+      {c.value && (
+        <span className="mt-0.5 block font-black tabular-nums truncate">{c.value}</span>
+      )}
+    </GlassTile>
   );
 }
 
-const BANNER =
-  'urgent-in flex w-full max-w-sm mx-auto items-center gap-2.5 rounded-2xl border px-2.5 py-2 text-left text-sm text-white shadow-md backdrop-blur-md transition-colors hover:brightness-110 outline-none focus-visible:ring-2 focus-visible:ring-white/70';
+const BANNER = 'urgent-in flex w-full max-w-sm mx-auto items-center gap-2.5 text-sm';
 
 function UrgentBanner({ chip: c, onClick }: Readonly<{ chip: Chip; onClick?: () => void }>) {
-  const Icon = c.Icon ?? TriangleAlert;
   const tint =
     c.severity >= 85
       ? 'bg-red-600/40 border-red-300/50'
       : 'bg-orange-500/35 border-orange-300/50';
   const chipTint = c.severity >= 85 ? 'bg-red-500/50' : 'bg-orange-400/50';
   return (
-    <button
-      type="button"
+    <GlassTile
+      as="button"
       data-urgent
       onClick={onClick}
       aria-haspopup="dialog"
       title={c.title}
-      className={`${BANNER} ${tint}`}
+      colorClass={tint}
+      className={BANNER}
     >
       <span
         aria-hidden="true"
-        className={`flex size-8 shrink-0 items-center justify-center rounded-xl ${chipTint}`}
+        className={`flex size-8 shrink-0 items-center justify-center rounded-full ${chipTint}`}
       >
-        <Icon size={18} strokeWidth={2} />
+        <c.Icon size={18} strokeWidth={2} />
       </span>
       <span className="min-w-0 flex-1 truncate">
         <span className="font-bold">{c.label}</span>
         {c.value && <span className="font-semibold tabular-nums opacity-90"> · {c.value}</span>}
       </span>
-    </button>
+    </GlassTile>
   );
 }
 

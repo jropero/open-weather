@@ -18,6 +18,7 @@ import {
   type SunLight,
 } from '../utils/sunDays';
 import { SKY_ICON } from './skyIcons';
+import { GlassTile } from './ui/GlassTile';
 
 // Hero sun card: Today & Tomorrow, one column per daylight hour (hour, sky icon, sunshine minutes bar,
 // temperature) with the sunshine total, min/max and sunrise/sunset in each day header. Tap opens the
@@ -34,8 +35,7 @@ interface Props {
 type Lang = 'es' | 'en';
 type TFn = (k: string) => string;
 
-const WRAP =
-  'urgent-in block w-full max-w-sm mx-auto mb-3 rounded-2xl bg-white/10 border border-white/10 px-3 py-2 text-left text-white shadow-md backdrop-blur-md hover:bg-white/15 outline-none focus-visible:ring-2 focus-visible:ring-white/70';
+const WRAP = 'urgent-in block w-full max-w-sm mx-auto mb-3';
 const BAR_REGION_PX = 36;
 const MAX_LABELLED_COLUMNS = 12;
 
@@ -286,8 +286,8 @@ export function SunDaysCard({ hours, daily, now, timezone, onOpenDetails }: Read
   if (!days.length) return null;
 
   return (
-    <button
-      type="button"
+    <GlassTile
+      as="button"
       onClick={onOpenDetails}
       aria-haspopup="dialog"
       data-sun-days
@@ -307,6 +307,6 @@ export function SunDaysCard({ hours, daily, now, timezone, onOpenDetails }: Read
           </span>
         </span>
       ))}
-    </button>
+    </GlassTile>
   );
 }

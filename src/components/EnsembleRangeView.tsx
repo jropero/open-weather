@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { X, Thermometer, Smartphone, type LucideIcon } from 'lucide-react';
+import { CalendarRange, Smartphone } from 'lucide-react';
 import type { Location, SeasonalPeriod } from '../types/weather';
 import { useLanguage } from '../hooks/useLanguage';
 import { useNow } from '../hooks/useNow';
 import { useOrientationPrompt } from '../hooks/useOrientationPrompt';
 import { hasMeaningfulRow } from '../utils/seasonal';
+import { DialogClose, DialogTitle } from './ui/DialogHeader';
+import { Segmented } from './ui/Segmented';
 import { VARS, type SingleVarMeta, type Tab } from './ensemble/chartParts';
 import { CombinedBody } from './ensemble/CombinedBody';
 import { SingleBody } from './ensemble/SingleBody';
@@ -25,12 +27,12 @@ function RotatePrompt({ onShowAnyway }: { onShowAnyway: () => void }) {
   const { t } = useLanguage();
   return (
     <div className="flex flex-col items-center justify-center gap-4 h-full min-h-64 text-center px-6">
-      <Smartphone size={48} className="text-sky-300 range-rotate-hint" aria-hidden="true" />
-      <p className="text-base font-bold text-white">{t('ensemble.range.rotate')}</p>
+      <Smartphone size={48} className="text-sky-500 range-rotate-hint" aria-hidden="true" />
+      <p className="text-base font-bold text-slate-800">{t('ensemble.range.rotate')}</p>
       <button
         type="button"
         onClick={onShowAnyway}
-        className="px-4 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-xs font-bold text-slate-200 transition-colors"
+        className="px-4 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 transition-colors"
       >
         {t('ensemble.range.show_anyway')}
       </button>
@@ -93,9 +95,9 @@ export function EnsembleRangeView({ location, weeks, onClose }: Props) {
     [rangeWeeks],
   );
   const activeMeta = vars.find((v) => v.key === tab);
-  const tabs: { key: Tab; label: string; Icon: LucideIcon }[] = [
-    { key: 'combined', label: t('ensemble.var.combined'), Icon: Thermometer },
-    ...vars.map((v) => ({ key: v.key, label: t(v.labelKey), Icon: v.Icon })),
+  const tabs: { value: Tab; label: string }[] = [
+    { value: 'combined', label: t('ensemble.var.combined') },
+    ...vars.map((v) => ({ value: v.key, label: t(v.labelKey) })),
   ];
 
   const showAnyway = () => {
@@ -112,7 +114,7 @@ export function EnsembleRangeView({ location, weeks, onClose }: Props) {
         if (e.target === e.currentTarget) e.currentTarget.close();
       }}
       aria-labelledby="ensemble-range-title"
-      className="open:flex flex-col w-screen h-[100dvh] max-w-none max-h-none m-0 p-0 rounded-none bg-slate-950 text-white overflow-hidden backdrop:bg-black/70"
+      className="open:flex flex-col w-screen h-[100dvh] max-w-none max-h-none m-0 p-0 rounded-none bg-white text-slate-800 overflow-hidden backdrop:bg-black/60"
       style={{
         paddingTop: 'env(safe-area-inset-top)',
         paddingBottom: 'env(safe-area-inset-bottom)',
@@ -120,41 +122,28 @@ export function EnsembleRangeView({ location, weeks, onClose }: Props) {
         paddingRight: 'env(safe-area-inset-right)',
       }}
     >
-      <header className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-2 bg-slate-900 shrink-0 border-b border-white/10">
-        <h2
-          id="ensemble-range-title"
-          className="text-sm font-bold leading-tight text-white shrink-0"
-        >
-          {t('ensemble.range.title')}
-        </h2>
-        <span className="text-xs text-slate-400 truncate min-w-0 max-w-40">
-          {location.name}
-        </span>
-        <div className="flex gap-1 overflow-x-auto order-last w-full sm:order-none sm:w-auto sm:flex-1 sm:justify-center">
-          {tabs.map((v) => {
-            const active = v.key === tab;
-            return (
-              <button
-                key={v.key}
-                type="button"
-                onClick={() => setTab(v.key)}
-                aria-pressed={active}
-                className={`shrink-0 flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold transition-all duration-200 ${active ? 'bg-white text-slate-900 shadow' : 'bg-white/10 text-slate-300 hover:bg-white/15'}`}
-              >
-                <v.Icon size={12} className="shrink-0" aria-hidden="true" />
-                {v.label}
-              </button>
-            );
-          })}
+      <header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-slate-100 bg-white px-4 py-2.5">
+        <DialogTitle
+          icon={CalendarRange}
+          tint="indigo"
+          titleId="ensemble-range-title"
+          title={t('ensemble.range.title')}
+          subtitle={location.name}
+        />
+        <div className="order-last w-full overflow-x-auto sm:order-none sm:w-auto sm:flex-1 [&>fieldset]:min-w-max">
+          <Segmented
+            value={tab}
+            onChange={setTab}
+            options={tabs}
+            ariaLabel={t('ensemble.var.combined')}
+            tint="indigo"
+          />
         </div>
-        <button
-          type="button"
+        <DialogClose
           onClick={() => dialogRef.current?.close()}
-          aria-label={t('summary.close')}
-          className="p-1.5 bg-white/10 hover:bg-white/20 rounded-full transition-colors shrink-0 ml-auto sm:ml-0"
-        >
-          <X size={18} />
-        </button>
+          label={t('summary.close')}
+          className="ml-auto sm:ml-0"
+        />
       </header>
 
       <div className="flex-1 min-h-0 overflow-y-auto px-4 pb-5">

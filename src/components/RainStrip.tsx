@@ -1,6 +1,17 @@
 import type { ReactNode } from 'react';
-import { CloudMoon, CloudSun, Moon, Sun } from 'lucide-react';
+import {
+  CloudLightning,
+  CloudMoon,
+  CloudSnow,
+  CloudSun,
+  Moon,
+  Snowflake,
+  Sun,
+  Umbrella,
+} from 'lucide-react';
 import { SKY_ICON } from './skyIcons';
+import { GlassTile } from './ui/GlassTile';
+import { localizeDecimal } from '../utils/format';
 import type { SummaryHour } from '../types/weather';
 import { buildTempGeometry, type TempPoint } from '../utils/tempLine';
 import { useLanguage } from '../hooks/useLanguage';
@@ -43,15 +54,17 @@ const BAR_COLOR: Record<NonNullable<RainStripHour['kind']>, string> = {
   freezing: 'bg-indigo-300',
 };
 
-const WRAP =
-  'block w-full max-w-sm mx-auto mb-3 rounded-2xl bg-white/10 border border-white/10 px-3 py-2 text-left text-white shadow-md backdrop-blur-md hover:bg-white/15 outline-none focus-visible:ring-2 focus-visible:ring-white/70';
+const WRAP = 'block w-full max-w-sm mx-auto mb-3';
 
-function icon(u: UmbrellaVerdict) {
-  if (u.thunder) return '⛈️';
-  if (u.kind === 'snow') return '❄️';
-  if (u.kind === 'rain') return '☂️';
-  return '🌨️';
+// Header icon per verdict, tinted like the sky icons (skyIcons.ts)
+function verdictIcon(u: UmbrellaVerdict) {
+  if (u.thunder) return { Icon: CloudLightning, cls: 'text-amber-300' };
+  if (u.kind === 'snow') return { Icon: Snowflake, cls: 'text-sky-200' };
+  if (u.kind === 'rain') return { Icon: Umbrella, cls: 'text-sky-300' };
+  return { Icon: CloudSnow, cls: 'text-indigo-200' };
 }
+
+const TITLE = 'text-xs font-black uppercase tracking-wider';
 
 function Bar({ h }: Readonly<{ h: RainStripHour }>) {
   // Missing data is drawn dashed, never as a dry hour
@@ -141,10 +154,11 @@ function Bars({
 }
 
 function MmLabel({ h }: Readonly<{ h: RainStripHour }>) {
+  const { language } = useLanguage();
   if (h.kind === null || h.mm === null) return null;
   return (
     <span className="mb-[2px] block text-[9px] font-bold leading-none tabular-nums whitespace-nowrap opacity-90">
-      {fmtMm(h.mm)}
+      {localizeDecimal(fmtMm(h.mm), language)}
     </span>
   );
 }
@@ -196,12 +210,17 @@ interface Summary {
 
 type TFn = (k: string) => string;
 
+function VerdictIcon({ u }: Readonly<{ u: UmbrellaVerdict }>) {
+  const { Icon, cls } = verdictIcon(u);
+  return <Icon size={18} className={`shrink-0 ${cls}`} aria-hidden="true" />;
+}
+
 function rainSummary(outlook: RainOutlook, u: UmbrellaVerdict, t: TFn): Summary {
   const title = t(`summary.umbrella.${u.level}.${u.kind}`);
   return {
     head: (
       <>
-        <span aria-hidden="true">{icon(u)}</span>
+        <VerdictIcon u={u} />
         <span className="truncate">{title}</span>
       </>
     ),
@@ -255,7 +274,7 @@ function summarize(outlook: RainOutlook, t: TFn): Summary | null {
 }
 
 export function RainStrip({ hours, now, timezone, onOpenDetails }: Readonly<Props>) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const outlook = buildRainOutlook({ hours, now, timezone });
   if (!outlook) return null;
 
@@ -264,12 +283,13 @@ export function RainStrip({ hours, now, timezone, onOpenDetails }: Readonly<Prop
 
   const summary = summarize(outlook, t);
   if (!summary) return null;
-  const { when, total, totalLabel } = summary;
+  const { when, totalLabel } = summary;
+  const total = summary.total && localizeDecimal(summary.total, language);
   const sunOnly = outlook.umbrella.level === 'none'; // dry-sunny variant: icons + hour labels only
 
   return (
-    <button
-      type="button"
+    <GlassTile
+      as="button"
       onClick={onOpenDetails}
       aria-haspopup="dialog"
       data-rain-strip
@@ -278,7 +298,7 @@ export function RainStrip({ hours, now, timezone, onOpenDetails }: Readonly<Prop
     >
       <span className="flex items-start justify-between gap-3">
         <span className="min-w-0">
-          <span className="flex items-center gap-1.5 text-base font-bold leading-tight">
+          <span className={`flex items-center gap-1.5 leading-tight ${TITLE}`}>
             {summary.head}
           </span>
           <span className="block text-sm font-semibold opacity-85 tabular-nums">{when}</span>
@@ -313,6 +333,6 @@ export function RainStrip({ hours, now, timezone, onOpenDetails }: Readonly<Prop
           </span>
         ))}
       </span>
-    </button>
+    </GlassTile>
   );
 }

@@ -6,11 +6,12 @@ import { getWeatherInfo } from '../../utils/weatherCodes';
 import { fill, fmtRanges } from './format';
 import { TONE_CHIP } from './IconChip';
 import { phraseLines } from './phrases';
+import { GlassTile } from '../ui/GlassTile';
 import { teaserVisual } from './teaserVisual';
 import type { SummaryLight } from './types';
 
 const BUTTON =
-  'group block w-full max-w-sm mx-auto mb-3 rounded-2xl bg-white/10 border border-white/10 px-3 py-2 text-left text-white shadow-md backdrop-blur-md transition duration-150 hover:bg-white/15 hover:brightness-110 active:scale-[0.99] outline-none focus-visible:ring-2 focus-visible:ring-white/70 motion-reduce:transition-none motion-reduce:active:scale-100';
+  'group block w-full max-w-sm mx-auto mb-3 hover:brightness-110 active:scale-[0.99] motion-reduce:transition-none motion-reduce:active:scale-100';
 
 function felt(o: DayOverview) {
   if (!o.felt) return '–';
@@ -135,13 +136,13 @@ export function Teaser({
   const label = n ? fill(t(key), { n }) : t('summary.title');
   const lightText = lightSentence(light, t, language);
   return (
-    <button type="button" onClick={onOpen} aria-haspopup="dialog" className={BUTTON}>
+    <GlassTile as="button" onClick={onOpen} aria-haspopup="dialog" className={BUTTON}>
       <span className="sr-only">
         {t('summary.teaser.sr')}: {phraseLines(highlights, t, language).join('. ')}
         {lightText ? `. ${lightText}` : ''}
       </span>
       <span aria-hidden="true" className="block">
-        <span className="flex items-center justify-between text-[10px] font-bold uppercase leading-none tracking-wider text-white/70">
+        <span className="flex items-center justify-between text-xs font-black uppercase leading-none tracking-wider">
           {label}
           <ChevronRight
             size={14}
@@ -151,6 +152,6 @@ export function Teaser({
         <TeaserHeadline highlights={highlights} lightText={lightText} />
         <TeaserStrip items={overview} />
       </span>
-    </button>
+    </GlassTile>
   );
 }

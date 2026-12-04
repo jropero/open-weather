@@ -1,6 +1,9 @@
 import {
-  X,
   BookOpen,
+  CloudRain,
+  Moon,
+  Snowflake,
+  Sprout,
   Activity,
   FileText,
   Database,
@@ -15,6 +18,7 @@ import {
   Bell,
 } from 'lucide-react';
 import { useLanguage } from '../hooks/useLanguage';
+import { DialogHeader } from './ui/DialogHeader';
 
 interface HelpModalProps {
   isOpen: boolean;
@@ -33,26 +37,14 @@ export function HelpModal({ isOpen, onClose }: HelpModalProps) {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-3 sm:p-4">
       <div className="bg-white text-gray-800 w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-in slide-in-from-bottom-8 duration-300">
         {/* Header */}
-        <div className="p-5 sm:p-6 border-b border-gray-100 flex justify-between items-center bg-slate-900 text-white">
-          <div className="flex items-center gap-2.5">
-            <BookOpen size={24} className="text-blue-400" />
-            <div>
-              <h2 className="text-lg font-bold leading-tight">
-                {isEn ? 'Scientific Documentation & Info' : 'Documentación Científica e Info'}
-              </h2>
-              <p className="text-[10px] text-slate-400 uppercase tracking-widest font-semibold mt-0.5">
-                {isEn ? 'Biometeorology & Health' : 'Biometeorología y Salud'}
-              </p>
-            </div>
-          </div>
-          <button
-            onClick={onClose}
-            className="p-2 bg-white/10 hover:bg-white/20 rounded-full transition-colors text-white"
-            aria-label={isEn ? 'Close' : 'Cerrar'}
-          >
-            <X size={18} />
-          </button>
-        </div>
+        <DialogHeader
+          icon={BookOpen}
+          tint="sky"
+          title={isEn ? 'Scientific Documentation & Info' : 'Documentación Científica e Info'}
+          subtitle={isEn ? 'Biometeorology & Health' : 'Biometeorología y Salud'}
+          onClose={onClose}
+          closeLabel={isEn ? 'Close' : 'Cerrar'}
+        />
 
         {/* Content (Scrollable) */}
         <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-6 text-sm leading-relaxed text-slate-600">
@@ -248,8 +240,8 @@ export function HelpModal({ isOpen, onClose }: HelpModalProps) {
                   <li>
                     <strong>{isEn ? 'Temperature 3h / 6h:' : 'Temperatura 3h / 6h:'}</strong>{' '}
                     {isEn
-                      ? 'Forecasted temperature variation. A rise ≥ +3 °C in 6h triggers the 🔥 heat surge alert.'
-                      : 'Variación de temperatura prevista. Una subida ≥ +3 °C en 6h activa la alerta 🔥 de pico de calor.'}
+                      ? 'Forecasted temperature variation. A rise ≥ +3 °C in 6h triggers the heat surge alert.'
+                      : 'Variación de temperatura prevista. Una subida ≥ +3 °C en 6h activa la alerta de pico de calor.'}
                   </li>
                 </ul>
               </div>
@@ -269,24 +261,25 @@ export function HelpModal({ isOpen, onClose }: HelpModalProps) {
             </p>
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="bg-slate-50 border border-slate-100 p-3 rounded-xl flex flex-col gap-1.5">
-                <span className="text-[10px] font-extrabold uppercase tracking-wider text-amber-700">
-                  🌙 {isEn ? 'Warm Night Alert' : 'Alerta de Noche Cálida'}
+                <span className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-700">
+                  <Moon size={12} aria-hidden="true" />
+                  {isEn ? 'Warm Night Alert' : 'Alerta de Noche Cálida'}
                 </span>
                 <ul className="text-[10px] text-slate-600 space-y-1">
                   <li>
-                    <strong>{'Tropical (🌙):'}</strong>{' '}
+                    <strong>{'Tropical:'}</strong>{' '}
                     {isEn
                       ? 'Min. overnight ≥ 20 °C. Impairs sleep.'
                       : 'Mín. nocturna ≥ 20 °C. Dificulta el sueño.'}
                   </li>
                   <li>
-                    <strong>{'Tórrida (🔥):'}</strong>{' '}
+                    <strong>{'Tórrida:'}</strong>{' '}
                     {isEn
                       ? 'Min. ≥ 25 °C. Extreme heat stress.'
                       : 'Mín. ≥ 25 °C. Estrés térmico extremo.'}
                   </li>
                   <li>
-                    <strong>{'Ecuatorial (🌊):'}</strong>{' '}
+                    <strong>{'Ecuatorial:'}</strong>{' '}
                     {isEn
                       ? 'Min. > 25 °C. Clinical heat hazard.'
                       : 'Mín. > 25 °C. Peligro clínico de calor.'}
@@ -295,18 +288,19 @@ export function HelpModal({ isOpen, onClose }: HelpModalProps) {
               </div>
 
               <div className="bg-slate-50 border border-slate-100 p-3 rounded-xl flex flex-col gap-1.5">
-                <span className="text-[10px] font-extrabold uppercase tracking-wider text-cyan-700">
-                  🧊 {isEn ? 'Frost / Ice Alert' : 'Alerta de Helada / Hielo'}
+                <span className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-cyan-700">
+                  <Snowflake size={12} aria-hidden="true" />
+                  {isEn ? 'Frost / Ice Alert' : 'Alerta de Helada / Hielo'}
                 </span>
                 <ul className="text-[10px] text-slate-600 space-y-1">
                   <li>
-                    <strong>{isEn ? 'Frost (🌨️):' : 'Helada (🌨️):'}</strong>{' '}
+                    <strong>{isEn ? 'Frost:' : 'Helada:'}</strong>{' '}
                     {isEn
                       ? 'Min. overnight ≤ 2 °C or dew point ≤ 0 °C. Surface freezing risk.'
                       : 'Mín. nocturna ≤ 2 °C o punto de rocío ≤ 0 °C. Riesgo de congelación superficial.'}
                   </li>
                   <li>
-                    <strong>{isEn ? 'Ice (🧊):' : 'Hielo (🧊):'}</strong>{' '}
+                    <strong>{isEn ? 'Ice:' : 'Hielo:'}</strong>{' '}
                     {isEn
                       ? 'Min. overnight ≤ 0 °C. Sub-zero temperatures confirmed.'
                       : 'Mín. nocturna ≤ 0 °C. Temperaturas bajo cero confirmadas.'}
@@ -315,13 +309,14 @@ export function HelpModal({ isOpen, onClose }: HelpModalProps) {
               </div>
 
               <div className="bg-slate-50 border border-slate-100 p-3 rounded-xl flex flex-col gap-1.5 sm:col-span-2">
-                <span className="text-[10px] font-extrabold uppercase tracking-wider text-blue-700">
-                  🌧️ {isEn ? 'Precipitation Onset Alert' : 'Alerta de Inicio de Precipitación'}
+                <span className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-blue-700">
+                  <CloudRain size={12} aria-hidden="true" />
+                  {isEn ? 'Precipitation Onset Alert' : 'Alerta de Inicio de Precipitación'}
                 </span>
                 <p className="text-[10px] text-slate-600">
                   {isEn
-                    ? 'Detects the next hourly slot with ≥ 0.1 mm precipitation and shows type (rain 🌧️ / freezing rain 🌨️ / snow ❄️), time to onset, and rain intensity label (light/moderate/heavy/violent based on mm/h rate). Below the onset pill, three accumulation badges show forecast rain for the next 3h, 6h, and 24h.'
-                    : 'Detecta el próximo intervalo horario con ≥ 0,1 mm de precipitación y muestra tipo (lluvia 🌧️ / lluvia helada 🌨️ / nieve ❄️), tiempo hasta el inicio e intensidad (leve/moderada/fuerte/torrencial según mm/h). Bajo la pastilla de inicio, tres badges muestran la acumulación prevista a 3h, 6h y 24h.'}
+                    ? 'Detects the next hourly slot with ≥ 0.1 mm precipitation and shows type (rain / freezing rain / snow), time to onset, and rain intensity label (light/moderate/heavy/violent based on mm/h rate). Below the onset pill, three accumulation badges show forecast rain for the next 3h, 6h, and 24h.'
+                    : 'Detecta el próximo intervalo horario con ≥ 0,1 mm de precipitación y muestra tipo (lluvia / lluvia helada / nieve), tiempo hasta el inicio e intensidad (leve/moderada/fuerte/torrencial según mm/h). Bajo la pastilla de inicio, tres badges muestran la acumulación prevista a 3h, 6h y 24h.'}
                 </p>
               </div>
             </div>
@@ -376,13 +371,14 @@ export function HelpModal({ isOpen, onClose }: HelpModalProps) {
               </div>
 
               <div className="bg-slate-50 border border-slate-100 p-3 rounded-xl flex flex-col gap-1.5">
-                <span className="text-[10px] font-extrabold uppercase tracking-wider text-green-700">
-                  🌿 {isEn ? 'Pollen Levels' : 'Niveles de Polen'}
+                <span className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-green-700">
+                  <Sprout size={12} aria-hidden="true" />
+                  {isEn ? 'Pollen Levels' : 'Niveles de Polen'}
                 </span>
                 <p className="text-[10px] text-slate-600">
                   {isEn
-                    ? 'Six pollen species tracked: Grass 🌿, Birch 🌳, Alder 🌸, Mugwort 🌾, Olive 🫒, Ragweed 🌻. Only species with values > 0 are shown.'
-                    : 'Se monitorizan seis especies: Gramíneas 🌿, Abedul 🌳, Aliso 🌸, Artemisa 🌾, Olivo 🫒, Ambrosía 🌻. Solo se muestran las especies con valores > 0.'}
+                    ? 'Six pollen species tracked: Grass, Birch, Alder, Mugwort, Olive, Ragweed. Only species with values > 0 are shown.'
+                    : 'Se monitorizan seis especies: Gramíneas, Abedul, Aliso, Artemisa, Olivo, Ambrosía. Solo se muestran las especies con valores > 0.'}
                 </p>
                 <ul className="text-[10px] text-slate-600 space-y-0.5 mt-1">
                   <li>
@@ -613,7 +609,7 @@ export function HelpModal({ isOpen, onClose }: HelpModalProps) {
 
         {/* Footer */}
         <div className="p-4 sm:p-5 bg-slate-50 border-t border-gray-100 text-center text-[10px] text-slate-400 font-semibold uppercase tracking-wider">
-          <span>🌤️ Open-Weather Biometeorological Tracker &copy; 2026</span>
+          <span>Open-Weather Biometeorological Tracker &copy; 2026</span>
         </div>
       </div>
     </div>

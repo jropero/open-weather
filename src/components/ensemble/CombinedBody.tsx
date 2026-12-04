@@ -12,6 +12,7 @@ import {
 import type { XAxisTickContentProps } from 'recharts';
 import type { SeasonalPeriod } from '../../types/weather';
 import { useLanguage } from '../../hooks/useLanguage';
+import { CHART_COLORS, ENSEMBLE_COLORS } from '../../constants/chartColors';
 import { useNow } from '../../hooks/useNow';
 import { useEnsembleData } from '../../hooks/useEnsembleData';
 import { classifySpread } from '../../utils/ensembleStats';
@@ -26,6 +27,9 @@ import {
   RAIN_COLOR,
   SUN_BAND_OPACITY,
   SUN_COLOR,
+  SUN_TEXT,
+  RAIN_TEXT,
+  SPAGHETTI_COLOR,
   SpaghettiLayer,
   SpreadBadge,
   TEMP_COLOR,
@@ -33,8 +37,6 @@ import {
   capitalize,
   dayLabel,
   domainFor,
-  fmt1,
-  fmtRain,
   niceStep,
   normalOf,
   nowIndexOf,
@@ -43,6 +45,7 @@ import {
   useDayMarks,
   useDayTicks,
   useFmtTime,
+  useNumFmt,
   usePointNormals,
   useRangeMarks,
   useWeekLabel,
@@ -92,6 +95,7 @@ export function CombinedBody({
   const weekLabel = useWeekLabel();
   const timeZone = location.timezone;
   const fmtTime = useFmtTime(timeZone);
+  const { fmt1, fmtRain } = useNumFmt();
 
   const classification = useMemo(
     () => (points && points.length ? classifySpread(points, 'temperature_2m') : null),
@@ -151,11 +155,11 @@ export function CombinedBody({
       const y = Number(rawY);
       return (
         <g>
-          <text x={x} y={y + 13} textAnchor="middle" fontSize={10} fill="#94a3b8">
+          <text x={x} y={y + 13} textAnchor="middle" fontSize={10} fill={CHART_COLORS.axis}>
             {dayLabel(fmtTime, pt.time, range)}
           </text>
           {sun !== null && (
-            <text x={x} y={y + 25} textAnchor="middle" fontSize={9} fill={SUN_COLOR}>
+            <text x={x} y={y + 25} textAnchor="middle" fontSize={9} fill={SUN_TEXT}>
               {`☀ ${Math.round(sun)}h`}
             </text>
           )}
@@ -177,13 +181,13 @@ export function CombinedBody({
         u: string,
       ) =>
         lo !== null && hi !== null ? (
-          <div className="text-slate-300">
+          <div className="text-slate-500">
             p10–p90: {f(lo)}–{f(hi)} {u}
           </div>
         ) : null;
       return (
-        <div className="rounded-lg bg-slate-800/95 border border-white/10 px-2.5 py-1.5 text-[11px] text-slate-100 shadow-lg">
-          <div className="font-bold text-white mb-0.5">
+        <div className="rounded-lg bg-white border border-slate-200 px-2.5 py-1.5 text-[11px] text-slate-700 shadow-lg">
+          <div className="font-bold text-slate-900 mb-0.5">
             {capitalize(
               fmtTime(pt.time, {
                 weekday: 'short',
@@ -198,25 +202,25 @@ export function CombinedBody({
               {t('seasonal.var.temperature')}: <b>{fmt1(row.mean)} °C</b>
               {range(row.p10, row.p90, fmt1, '°C')}
               {row.normal !== null && (
-                <div className="text-slate-300">
+                <div className="text-slate-500">
                   {t('ensemble.tooltip.normal')}: {fmt1(row.normal)} °C
                 </div>
               )}
             </div>
           )}
           {row.rain !== null && (
-            <div className="mt-0.5" style={{ color: RAIN_COLOR }}>
+            <div className="mt-0.5" style={{ color: RAIN_TEXT }}>
               {t('seasonal.var.precipitation')}: <b>{fmtRain(row.rain)} mm/h</b>
               {range(row.rainP10, row.rainP90, fmtRain, 'mm/h')}
             </div>
           )}
           {row.sun !== null && (
-            <div className="mt-0.5" style={{ color: SUN_COLOR }}>
+            <div className="mt-0.5" style={{ color: SUN_TEXT }}>
               {t('seasonal.var.sunshine')} ({t('ensemble.unit.sun_day')}):{' '}
               <b>{fmt1(row.sun)} h</b>
               {range(row.sunP10, row.sunP90, fmt1, 'h')}
               {row.sunNormal !== null && (
-                <div className="text-slate-300">
+                <div className="text-slate-500">
                   {t('ensemble.tooltip.normal')}: {fmt1(row.sunNormal)} h
                 </div>
               )}
@@ -225,7 +229,7 @@ export function CombinedBody({
         </div>
       );
     },
-    [chartData, points, fmtTime, t],
+    [chartData, points, fmtTime, t, fmt1, fmtRain],
   );
 
   const empty = !points?.length || chartData.every((r) => r.mean === null);
@@ -234,7 +238,7 @@ export function CombinedBody({
 
   return (
     <>
-      <figure className="mt-3 rounded-2xl bg-slate-900/80 border border-white/10 overflow-hidden m-0">
+      <figure className="mt-3 rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden m-0">
         <ChartCaption />
         <div style={{ height: chartHeight }}>
           <ResponsiveContainer width="100%" height="100%" onResize={onResize}>
@@ -261,7 +265,7 @@ export function CombinedBody({
                 ticks={tempTicks}
                 allowDataOverflow
                 tickFormatter={(v: number) => (Number.isInteger(v) ? String(v) : fmt1(v))}
-                tick={{ fill: '#94a3b8', fontSize: 10, fontWeight: 600 }}
+                tick={{ fill: CHART_COLORS.axis, fontSize: 10, fontWeight: 600 }}
                 axisLine={false}
                 tickLine={false}
                 width={40}
@@ -272,8 +276,9 @@ export function CombinedBody({
                 hide={!hasRain}
                 domain={rainAxis.domain}
                 ticks={rainAxis.ticks}
+                tickFormatter={(v: number) => (Number.isInteger(v) ? String(v) : fmt1(v))}
                 allowDataOverflow
-                tick={{ fill: RAIN_COLOR, fontSize: 10, fontWeight: 600 }}
+                tick={{ fill: RAIN_TEXT, fontSize: 10, fontWeight: 600 }}
                 axisLine={false}
                 tickLine={false}
                 width={28}
@@ -281,12 +286,7 @@ export function CombinedBody({
               <YAxis yAxisId="sun" hide domain={[0, 24]} allowDataOverflow />
 
               {midnights.map((idx) => (
-                <ReferenceLine
-                  key={idx}
-                  x={idx}
-                  yAxisId="temp"
-                  stroke="rgba(255,255,255,0.08)"
-                />
+                <ReferenceLine key={idx} x={idx} yAxisId="temp" stroke={CHART_COLORS.grid} />
               ))}
 
               {rangeDecor(marks, 'temp', chartData.length - 1, weekLabel)}
@@ -295,12 +295,12 @@ export function CombinedBody({
                 <ReferenceLine
                   x={nowIndex}
                   yAxisId="temp"
-                  stroke="rgba(255,255,255,0.45)"
+                  stroke={CHART_COLORS.marker}
                   strokeDasharray="2 3"
                   label={{
                     value: t('ensemble.legend.now'),
                     position: 'insideTopLeft',
-                    fill: '#cbd5e1',
+                    fill: CHART_COLORS.axisStrong,
                     fontSize: 9,
                   }}
                 />
@@ -351,7 +351,7 @@ export function CombinedBody({
                 />
               )}
 
-              <SpaghettiLayer points={points!} color={TEMP_COLOR} yAxisId="temp" />
+              <SpaghettiLayer points={points!} color={SPAGHETTI_COLOR} yAxisId="temp" />
               <BandLayer
                 points={points!}
                 low="p10"
@@ -375,7 +375,7 @@ export function CombinedBody({
                 <Line
                   dataKey="normal"
                   yAxisId="temp"
-                  stroke="#e2e8f0"
+                  stroke={ENSEMBLE_COLORS.normal}
                   strokeWidth={1.25}
                   strokeDasharray="5 4"
                   dot={false}
@@ -390,13 +390,13 @@ export function CombinedBody({
                 stroke={TEMP_COLOR}
                 strokeWidth={2.5}
                 dot={false}
-                activeDot={{ r: 3, fill: TEMP_COLOR, stroke: '#0f172a' }}
+                activeDot={{ r: 3, fill: TEMP_COLOR, stroke: '#ffffff' }}
                 isAnimationActive={false}
               />
 
               <Tooltip
                 content={renderTooltip}
-                cursor={{ stroke: 'rgba(255,255,255,0.25)' }}
+                cursor={{ stroke: ENSEMBLE_COLORS.cursor }}
                 isAnimationActive={false}
               />
             </ComposedChart>
@@ -410,7 +410,7 @@ export function CombinedBody({
       {classification && (
         <div className="mt-4">
           <SpreadBadge label={classification.label} />
-          <p className="mt-2 text-[11px] text-slate-400 leading-relaxed">
+          <p className="mt-2 text-[11px] text-slate-500 leading-relaxed">
             {t(`ensemble.spread.${classification.label}.detail`)}
           </p>
         </div>

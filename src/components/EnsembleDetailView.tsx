@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { X, Thermometer, type LucideIcon } from 'lucide-react';
+import { CalendarRange } from 'lucide-react';
 import type { Location, SeasonalPeriod, SeasonalVariable } from '../types/weather';
 import { useLanguage } from '../hooks/useLanguage';
 import { useNow } from '../hooks/useNow';
 import { hasMeaningfulRow } from '../utils/seasonal';
 import { ensembleDaysInWeek } from '../utils/ensembleStats';
+import { DialogHeader } from './ui/DialogHeader';
+import { Segmented } from './ui/Segmented';
 import { CHART_HEIGHT, VARS, type Tab } from './ensemble/chartParts';
 import { CombinedBody } from './ensemble/CombinedBody';
 import { SingleBody } from './ensemble/SingleBody';
@@ -63,9 +65,9 @@ export function EnsembleDetailView({
   const coveredDays = ensembleDaysInWeek(period.start, now);
   const activeMeta = vars.find((v) => v.key === tab);
 
-  const tabs: { key: Tab; label: string; Icon: LucideIcon }[] = [
-    { key: 'combined', label: t('ensemble.var.combined'), Icon: Thermometer },
-    ...vars.map((v) => ({ key: v.key, label: t(v.labelKey), Icon: v.Icon })),
+  const tabs: { value: Tab; label: string }[] = [
+    { value: 'combined', label: t('ensemble.var.combined') },
+    ...vars.map((v) => ({ value: v.key, label: t(v.labelKey) })),
   ];
 
   return (
@@ -77,54 +79,38 @@ export function EnsembleDetailView({
         if (e.target === e.currentTarget) e.currentTarget.close();
       }}
       aria-labelledby="ensemble-detail-title"
-      className="open:flex flex-col w-full max-w-none sm:max-w-2xl max-h-[92dvh] m-0 mt-auto sm:m-auto p-0 rounded-t-3xl sm:rounded-3xl bg-slate-950 text-white shadow-2xl overflow-hidden backdrop:bg-black/70 backdrop:backdrop-blur-sm"
+      className="open:flex flex-col w-full max-w-none sm:max-w-2xl max-h-[92dvh] m-0 mt-auto sm:m-auto p-0 rounded-t-3xl sm:rounded-3xl bg-white text-slate-800 shadow-2xl overflow-hidden backdrop:bg-black/60 backdrop:backdrop-blur-sm"
     >
-      <header className="flex items-start justify-between gap-3 px-5 py-4 bg-slate-900 shrink-0 border-b border-white/10">
-        <div className="min-w-0">
-          <h2
-            id="ensemble-detail-title"
-            className="text-base font-bold leading-tight text-white"
-          >
-            {weekLabel}
-          </h2>
-          <p className="text-xs text-slate-400 mt-0.5">
+      <DialogHeader
+        icon={CalendarRange}
+        tint="indigo"
+        titleId="ensemble-detail-title"
+        title={weekLabel}
+        subtitle={
+          <>
             {location.name}
             {coveredDays > 0 && coveredDays < 7 && (
               <> · {t('ensemble.coverage').replace('{n}', String(coveredDays))}</>
             )}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => dialogRef.current?.close()}
-          aria-label={t('summary.close')}
-          className="p-2 bg-white/10 hover:bg-white/20 rounded-full transition-colors shrink-0"
-        >
-          <X size={18} />
-        </button>
-      </header>
+          </>
+        }
+        onClose={() => dialogRef.current?.close()}
+        closeLabel={t('summary.close')}
+      />
 
-      <div className="flex gap-1 px-4 pt-4 pb-2 shrink-0 overflow-x-auto">
-        {tabs.map((v) => {
-          const active = v.key === tab;
-          return (
-            <button
-              key={v.key}
-              type="button"
-              onClick={() => setTab(v.key)}
-              aria-pressed={active}
-              className={`shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all duration-200 ${active ? 'bg-white text-slate-900 shadow' : 'bg-white/10 text-slate-300 hover:bg-white/15'}`}
-            >
-              <v.Icon size={12} className="shrink-0" aria-hidden="true" />
-              {v.label}
-            </button>
-          );
-        })}
+      <div className="shrink-0 overflow-x-auto px-4 pb-1 pt-3 [&>fieldset]:min-w-max">
+        <Segmented
+          value={tab}
+          onChange={setTab}
+          options={tabs}
+          ariaLabel={t('ensemble.var.combined')}
+          tint="indigo"
+        />
       </div>
 
       {lowConfidence && (
         <div className="px-4 pt-1 shrink-0">
-          <div className="bg-amber-500/10 border border-amber-500/30 text-amber-300 text-[11px] rounded-lg px-3 py-1.5">
+          <div className="bg-amber-50 border border-amber-200 text-amber-800 text-[11px] rounded-xl px-3 py-1.5">
             {t('ensemble.low_confidence').replace('{week}', String(weekIndex + 1))}
           </div>
         </div>

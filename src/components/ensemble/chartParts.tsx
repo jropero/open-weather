@@ -1,5 +1,14 @@
 import { useCallback, useMemo, useState } from 'react';
-import { Wind, Gauge, Snowflake, type LucideIcon } from 'lucide-react';
+import {
+  Check,
+  Gauge,
+  GitFork,
+  Snowflake,
+  TriangleAlert,
+  Wind,
+  Zap,
+  type LucideIcon,
+} from 'lucide-react';
 import {
   ReferenceArea,
   ReferenceLine,
@@ -9,6 +18,8 @@ import {
 } from 'recharts';
 import type { Location, SeasonalPeriod, SeasonalVariable } from '../../types/weather';
 import { useLanguage } from '../../hooks/useLanguage';
+import { CHART_COLORS, ENSEMBLE_COLORS } from '../../constants/chartColors';
+import { formatDecimal, localizeDecimal } from '../../utils/format';
 import {
   localMidnightIndices,
   stepNormals,
@@ -20,16 +31,18 @@ import {
 export const HOUR_MS = 60 * 60 * 1000;
 
 // Opacities shared by the chart and its legend so the swatches match what is drawn
-export const MEMBER_OPACITY = 0.15;
+export const MEMBER_OPACITY = 0.3;
 export const OUTER_BAND_OPACITY = 0.12;
 export const INNER_BAND_OPACITY = 0.26;
 export const RAIN_BAR_OPACITY = 0.7;
-// Amber at the shared 0.12 reads as grey on slate
 export const SUN_BAND_OPACITY = 0.22;
 
-export const TEMP_COLOR = '#fca5a5';
-export const RAIN_COLOR = '#7dd3fc';
-export const SUN_COLOR = '#fbbf24';
+export const TEMP_COLOR = ENSEMBLE_COLORS.temperature;
+export const RAIN_COLOR = ENSEMBLE_COLORS.rain;
+export const SUN_COLOR = ENSEMBLE_COLORS.sun;
+export const RAIN_TEXT = CHART_COLORS.rainText;
+export const SUN_TEXT = '#b45309'; // amber-700 (text on white)
+export const SPAGHETTI_COLOR = ENSEMBLE_COLORS.spaghetti;
 export const CHART_HEIGHT = 260;
 
 export interface ScopeProps {
@@ -65,7 +78,7 @@ export const VARS: SingleVarMeta[] = [
     seasonal: 'pressure',
     labelKey: 'seasonal.var.pressure',
     unit: 'hPa',
-    color: '#c084fc',
+    color: ENSEMBLE_COLORS.pressure,
     Icon: Gauge,
     nonNegative: false,
     flatNormal: true,
@@ -75,7 +88,7 @@ export const VARS: SingleVarMeta[] = [
     seasonal: 'snowfall',
     labelKey: 'seasonal.var.snowfall',
     unit: 'cm',
-    color: '#a5f3fc',
+    color: ENSEMBLE_COLORS.snowfall,
     Icon: Snowflake,
     nonNegative: true,
     flatNormal: false,
@@ -85,7 +98,7 @@ export const VARS: SingleVarMeta[] = [
     seasonal: null,
     labelKey: 'ensemble.var.wind',
     unit: 'km/h',
-    color: '#6ee7b7',
+    color: ENSEMBLE_COLORS.wind,
     Icon: Wind,
     nonNegative: true,
     flatNormal: false,
@@ -316,9 +329,9 @@ export function ChartLegend({
 }) {
   const { t } = useLanguage();
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-1 mt-2 text-[10px] text-slate-400">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-1 mt-2 text-[10px] text-slate-500">
       <span className="flex items-center gap-1">
-        <Swatch kind="line" color={TEMP_COLOR} opacity={MEMBER_OPACITY * 3} />
+        <Swatch kind="line" color={SPAGHETTI_COLOR} opacity={MEMBER_OPACITY * 2} />
         <span>{t('ensemble.legend.members')}</span>
       </span>
       <span className="flex items-center gap-1">
@@ -339,7 +352,7 @@ export function ChartLegend({
       </span>
       {showNormal && (
         <span className="flex items-center gap-1">
-          <span className="inline-block w-4 border-t border-dashed border-slate-200" />
+          <span className="inline-block w-4 border-t border-dashed border-slate-600" />
           <span>{t('ensemble.legend.normal')}</span>
         </span>
       )}
@@ -364,7 +377,7 @@ export function ChartCaption() {
     { color: SUN_COLOR, label: t('seasonal.var.sunshine'), unit: t('ensemble.unit.sun_day') },
   ];
   return (
-    <figcaption className="flex flex-wrap items-center gap-x-3 gap-y-0.5 px-3 pt-2 pb-0 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+    <figcaption className="flex flex-wrap items-center gap-x-3 gap-y-0.5 px-3 pt-2 pb-0 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
       {keys.map((k) => (
         <span key={k.label} className="flex items-center gap-1">
           <span
@@ -380,21 +393,20 @@ export function ChartCaption() {
   );
 }
 
+const SPREAD_STYLE = {
+  agree: { bg: 'bg-emerald-100 text-emerald-800', Icon: Check },
+  disagree: { bg: 'bg-amber-100 text-amber-800', Icon: Zap },
+  bimodal: { bg: 'bg-violet-100 text-violet-800', Icon: GitFork },
+};
+
 export function SpreadBadge({ label }: { label: 'agree' | 'disagree' | 'bimodal' }) {
   const { t } = useLanguage();
-  const configs = {
-    agree: { bg: 'bg-emerald-800/60 text-emerald-200', icon: '✓' },
-    disagree: { bg: 'bg-amber-800/60 text-amber-200', icon: '⚡' },
-    bimodal: { bg: 'bg-violet-800/60 text-violet-200', icon: '⑂' },
-  };
-  const cfg = configs[label];
+  const cfg = SPREAD_STYLE[label];
   return (
     <div
       className={`flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold ${cfg.bg}`}
     >
-      <span className="text-base leading-none" aria-hidden="true">
-        {cfg.icon}
-      </span>
+      <cfg.Icon size={16} className="shrink-0" aria-hidden="true" />
       <span>{t(`ensemble.spread.${label}`)}</span>
     </div>
   );
@@ -437,6 +449,19 @@ export const fmtRain = (v: number) => {
   return x < 10 ? x.toFixed(1) : String(Math.round(x));
 };
 
+/** Number formatters with the decimal separator of the UI language (es `,` / en `.`). */
+export function useNumFmt() {
+  const { language } = useLanguage();
+  return useMemo(
+    () => ({
+      fmt1: (v: number) => localizeDecimal(fmt1(v), language),
+      fmtRain: (v: number) => localizeDecimal(fmtRain(v), language),
+      fmtDec: (v: number) => formatDecimal(v, language),
+    }),
+    [language],
+  );
+}
+
 export function SingleLegend({
   color,
   showNormal,
@@ -448,9 +473,9 @@ export function SingleLegend({
 }) {
   const { t } = useLanguage();
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-1 mt-2 text-[10px] text-slate-400">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-1 mt-2 text-[10px] text-slate-500">
       <span className="flex items-center gap-1">
-        <Swatch kind="line" color={color} opacity={MEMBER_OPACITY * 3} />
+        <Swatch kind="line" color={SPAGHETTI_COLOR} opacity={MEMBER_OPACITY * 2} />
         <span>{t('ensemble.legend.members')}</span>
       </span>
       <span className="flex items-center gap-1">
@@ -467,7 +492,7 @@ export function SingleLegend({
       </span>
       {showNormal && (
         <span className="flex items-center gap-1">
-          <span className="inline-block w-4 border-t border-dashed border-slate-200" />
+          <span className="inline-block w-4 border-t border-dashed border-slate-600" />
           <span>{t('ensemble.legend.normal')}</span>
         </span>
       )}
@@ -489,25 +514,23 @@ export function LoadingOrError({
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center h-48 gap-3">
-        <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-sky-400" />
-        <p className="text-sm text-slate-400">{t('ensemble.loading')}</p>
+        <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-sky-500" />
+        <p className="text-sm text-slate-500">{t('ensemble.loading')}</p>
       </div>
     );
   }
   if (error) {
     return (
       <div className="flex flex-col items-center justify-center h-48 gap-2" role="alert">
-        <span className="text-2xl" aria-hidden="true">
-          ⚠️
-        </span>
-        <p className="text-sm text-slate-300 text-center">{t('ensemble.error')}</p>
+        <TriangleAlert size={24} className="text-amber-500" aria-hidden="true" />
+        <p className="text-sm text-slate-600 text-center">{t('ensemble.error')}</p>
       </div>
     );
   }
   if (empty) {
     return (
       <div className="flex flex-col items-center justify-center h-48 gap-2">
-        <p className="text-sm text-slate-400">{t('ensemble.no_data')}</p>
+        <p className="text-sm text-slate-500">{t('ensemble.no_data')}</p>
       </div>
     );
   }
@@ -638,11 +661,11 @@ export function rangeDecor(
       key={`wk${index}`}
       x={index}
       yAxisId={yAxisId}
-      stroke="rgba(255,255,255,0.22)"
+      stroke={ENSEMBLE_COLORS.weekLine}
       label={{
         value: weekLabel(week),
         position: 'insideTopRight',
-        fill: '#94a3b8',
+        fill: CHART_COLORS.axis,
         fontSize: 9,
       }}
     />
@@ -654,8 +677,8 @@ export function rangeDecor(
         x1={marks.lowFrom}
         x2={lastIndex}
         yAxisId={yAxisId}
-        fill="#fbbf24"
-        fillOpacity={0.05}
+        fill={ENSEMBLE_COLORS.lowConfidence}
+        fillOpacity={0.1}
         stroke="none"
         ifOverflow="visible"
       />,

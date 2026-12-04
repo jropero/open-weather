@@ -21,7 +21,7 @@ export function StaleDataBanner({ fetchedAt, now, refreshing, onRetry }: Props) 
 
   return (
     <div
-      className="mx-2 sm:mx-0 mb-2 flex items-center gap-2 rounded-xl bg-slate-900/70 border border-amber-300/40 px-3 py-2 text-xs text-amber-50 backdrop-blur-md"
+      className="mx-2 sm:mx-0 mb-2 flex items-center gap-2 rounded-2xl bg-slate-900/70 border border-amber-300/40 px-3 py-2 text-xs text-amber-50 backdrop-blur-md"
       aria-live="polite"
     >
       <WifiOff size={14} className="shrink-0 text-amber-300" aria-hidden="true" />

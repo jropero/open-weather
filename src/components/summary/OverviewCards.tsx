@@ -1,5 +1,6 @@
 import { CircleCheck, Wind } from 'lucide-react';
 import { useLanguage } from '../../hooks/useLanguage';
+import { localizeDecimal } from '../../utils/format';
 import { getWeatherInfo } from '../../utils/weatherCodes';
 import { type DayKey, type DayOverview, type UmbrellaVerdict } from '../../utils/daySummary';
 import { fill, fmtRange } from './format';
@@ -16,14 +17,15 @@ export function scrollToDay(day: DayKey) {
     ?.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
 }
 
-function rainAmount(u: UmbrellaVerdict) {
-  if (u.mm > 0 && u.kind !== 'snow') return `${u.mm} mm`;
-  if (u.cm > 0) return `${u.cm} cm`;
+function rainAmount(u: UmbrellaVerdict, lang: 'es' | 'en') {
+  const num = (n: number) => localizeDecimal(String(n), lang);
+  if (u.mm > 0 && u.kind !== 'snow') return `${num(u.mm)} mm`;
+  if (u.cm > 0) return `${num(u.cm)} cm`;
   return u.maxProb === null ? '–' : `${Math.round(u.maxProb)}%`;
 }
 
 function RainLine({ umbrella }: Readonly<{ umbrella: UmbrellaVerdict | null }>) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   if (!umbrella || umbrella.level === 'none') {
     return (
       <span className="flex items-center gap-1 text-xs font-medium text-slate-500">
@@ -43,7 +45,7 @@ function RainLine({ umbrella }: Readonly<{ umbrella: UmbrellaVerdict | null }>) 
   return (
     <span className="flex items-center gap-1 text-xs font-semibold text-slate-700 tabular-nums">
       <Icon size={14} strokeWidth={1.75} className={TONE_TEXT[tone]} aria-hidden="true" />
-      {rainAmount(umbrella)}
+      {rainAmount(umbrella, language)}
     </span>
   );
 }

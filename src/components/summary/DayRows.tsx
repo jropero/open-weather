@@ -17,6 +17,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useLanguage } from '../../hooks/useLanguage';
+import { localizeDecimal } from '../../utils/format';
 import { formatLux } from '../../utils/daylight';
 import { getAqiInfo, getPollenLevel, type GustLevel } from '../../utils/weatherCodes';
 import {
@@ -51,10 +52,10 @@ export function umbrellaVisual(u: UmbrellaVerdict): { icon: LucideIcon; tone: To
   return { icon: Umbrella, tone: 'sky' };
 }
 
-function rainDetail(u: UmbrellaVerdict, t: Translate) {
+function rainDetail(u: UmbrellaVerdict, t: Translate, lang: 'es' | 'en') {
   return [
-    u.kind !== 'snow' && u.mm > 0 && `${u.mm} mm`,
-    u.cm > 0 && `${u.cm} cm`,
+    u.kind !== 'snow' && u.mm > 0 && `${localizeDecimal(String(u.mm), lang)} mm`,
+    u.cm > 0 && `${localizeDecimal(String(u.cm), lang)} cm`,
     u.maxProb !== null && fill(t('summary.umbrella.prob'), { n: Math.round(u.maxProb) }),
     u.intermittent && t('summary.umbrella.intermittent'),
     u.thunder && t('summary.umbrella.thunder'),
@@ -64,7 +65,7 @@ function rainDetail(u: UmbrellaVerdict, t: Translate) {
 }
 
 function RainRow({ part }: Readonly<{ part: DayPart }>) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const u = part.umbrella;
   if (!u)
     return <Row icon={Umbrella} tone="slate" title={t('summary.umbrella.no_data')} muted />;
@@ -75,7 +76,9 @@ function RainRow({ part }: Readonly<{ part: DayPart }>) {
       icon={icon}
       tone={tone}
       title={t(none ? 'summary.umbrella.none' : `summary.umbrella.${u.level}.${u.kind}`)}
-      detail={none ? t('summary.umbrella.none_detail') : rainDetail(u, t) || undefined}
+      detail={
+        none ? t('summary.umbrella.none_detail') : rainDetail(u, t, language) || undefined
+      }
       time={none ? undefined : fmtRanges(u.ranges)}
       strong={u.level === 'take'}
     />

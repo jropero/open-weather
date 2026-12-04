@@ -1,8 +1,10 @@
 import { useRef, useEffect } from 'react';
-import { X } from 'lucide-react';
+import { Flower, Flower2, Leaf, Sprout, TreeDeciduous, Wheat, Wind } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, Cell, ResponsiveContainer } from 'recharts';
 import type { AirQualityData } from '../types/weather';
 import { useLanguage } from '../hooks/useLanguage';
+import { formatDecimal } from '../utils/format';
+import { DialogHeader } from './ui/DialogHeader';
 import { getAqiInfo, getPollenLevel } from '../utils/weatherCodes';
 
 interface Props {
@@ -22,7 +24,7 @@ function aqiBarColor(aqi: number): string {
 
 // eslint-disable-next-line sonarjs/cognitive-complexity
 export function AirQualityDetail({ aq, timezone, onClose }: Props) {
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
   const isEn = language === 'en';
   const dialogRef = useRef<HTMLDialogElement>(null);
 
@@ -98,40 +100,37 @@ export function AirQualityDetail({ aq, timezone, onClose }: Props) {
   ].filter((p) => p.value !== null);
 
   const pollens = [
-    { emoji: '🌿', name: isEn ? 'Grass' : 'Gramíneas', value: aq.grassPollen },
-    { emoji: '🌳', name: isEn ? 'Birch' : 'Abedul', value: aq.birchPollen },
-    { emoji: '🌸', name: isEn ? 'Alder' : 'Aliso', value: aq.alderPollen },
-    { emoji: '🌾', name: isEn ? 'Mugwort' : 'Artemisa', value: aq.mugwortPollen },
-    { emoji: '🫒', name: isEn ? 'Olive' : 'Olivo', value: aq.olivePollen },
-    { emoji: '🌻', name: isEn ? 'Ragweed' : 'Ambrosía', value: aq.ragweedPollen },
+    { Icon: Sprout, name: isEn ? 'Grass' : 'Gramíneas', value: aq.grassPollen },
+    { Icon: TreeDeciduous, name: isEn ? 'Birch' : 'Abedul', value: aq.birchPollen },
+    { Icon: Flower2, name: isEn ? 'Alder' : 'Aliso', value: aq.alderPollen },
+    { Icon: Wheat, name: isEn ? 'Mugwort' : 'Artemisa', value: aq.mugwortPollen },
+    { Icon: Leaf, name: isEn ? 'Olive' : 'Olivo', value: aq.olivePollen },
+    { Icon: Flower, name: isEn ? 'Ragweed' : 'Ambrosía', value: aq.ragweedPollen },
   ].filter((p) => p.value !== null && p.value > 0);
 
   return (
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/click-events-have-key-events
     <dialog
       ref={dialogRef}
-      className="m-0 mt-auto w-full max-w-lg mx-auto rounded-t-2xl bg-white shadow-2xl p-0 backdrop:bg-black/40"
+      className="m-0 mt-auto w-full max-w-lg mx-auto rounded-t-3xl bg-white text-left text-slate-800 shadow-2xl p-0 backdrop:bg-black/60 backdrop:backdrop-blur-sm"
       style={{ border: 'none' }}
       onClick={(e) => {
         if (e.target === dialogRef.current) onClose();
       }}
     >
-      <div className="flex items-center justify-between px-4 pt-4 pb-2 border-b border-slate-100">
-        <h2 className="text-sm font-bold uppercase tracking-widest text-slate-500">
-          {isEn ? 'Air Quality Detail' : 'Detalle — Calidad del Aire'}
-        </h2>
-        <button
-          onClick={onClose}
-          className="p-1 rounded-full hover:bg-slate-100 transition-colors"
-        >
-          <X size={18} className="text-slate-400" />
-        </button>
-      </div>
+      <DialogHeader
+        icon={Wind}
+        tint="emerald"
+        title={isEn ? 'Air Quality Detail' : 'Detalle — Calidad del Aire'}
+        subtitle="CAMS · Open-Meteo"
+        onClose={onClose}
+        closeLabel={t('summary.close')}
+      />
 
       <div className="px-4 py-3 flex flex-col gap-5 overflow-y-auto max-h-[80vh]">
         {chartData.length > 0 && (
           <section>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">
+            <h3 className="text-xs font-bold uppercase tracking-widest text-slate-500 mb-2">
               {isEn ? '24h AQI trend' : 'Tendencia AQI 24h'}
             </h3>
             <ResponsiveContainer width="100%" height={100}>
@@ -142,7 +141,7 @@ export function AirQualityDetail({ aq, timezone, onClose }: Props) {
               >
                 <XAxis
                   dataKey="label"
-                  tick={{ fontSize: 9, fill: '#94a3b8' }}
+                  tick={{ fontSize: 9, fill: '#64748b' }}
                   interval={3}
                   axisLine={false}
                   tickLine={false}
@@ -174,7 +173,7 @@ export function AirQualityDetail({ aq, timezone, onClose }: Props) {
 
         {pollutants.length > 0 && (
           <section>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">
+            <h3 className="text-xs font-bold uppercase tracking-widest text-slate-500 mb-2">
               {isEn ? 'Pollutants' : 'Contaminantes'}
             </h3>
             <div className="flex flex-col gap-1.5">
@@ -187,7 +186,7 @@ export function AirQualityDetail({ aq, timezone, onClose }: Props) {
                     <div className="flex items-center justify-between text-xs text-slate-600 font-medium">
                       <span className="flex flex-col gap-0">
                         <span>{p.name}</span>
-                        <span className="text-[10px] text-slate-400 font-normal leading-tight">
+                        <span className="text-[10px] text-slate-500 font-normal leading-tight">
                           {p.health}
                         </span>
                       </span>
@@ -197,9 +196,11 @@ export function AirQualityDetail({ aq, timezone, onClose }: Props) {
                         >
                           {levelInfo.label}
                         </span>
-                        <span className="text-slate-400 font-normal">
+                        <span className="shrink-0 whitespace-nowrap text-slate-500 font-normal tabular-nums">
                           {p.value}
-                          {p.raw !== null && p.unit ? ` · ${p.raw!.toFixed(1)} ${p.unit}` : ''}
+                          {p.raw !== null && p.unit
+                            ? ` · ${formatDecimal(p.raw!, language)} ${p.unit}`
+                            : ''}
                         </span>
                       </span>
                     </div>
@@ -218,7 +219,7 @@ export function AirQualityDetail({ aq, timezone, onClose }: Props) {
 
         {pollens.length > 0 && (
           <section>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">
+            <h3 className="text-xs font-bold uppercase tracking-widest text-slate-500 mb-2">
               {isEn ? 'Pollen' : 'Polen'}
             </h3>
             <div className="flex flex-col gap-1">
@@ -227,11 +228,19 @@ export function AirQualityDetail({ aq, timezone, onClose }: Props) {
                 if (!level) return null;
                 return (
                   <div key={p.name} className="flex items-center justify-between text-xs">
-                    <span className="text-slate-600 font-medium">
-                      {p.emoji} {p.name}
+                    <span className="flex items-center gap-1.5 text-slate-700 font-medium">
+                      <span
+                        className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-100 text-emerald-600"
+                        aria-hidden="true"
+                      >
+                        <p.Icon size={12} />
+                      </span>
+                      {p.name}
                     </span>
                     <div className="flex items-center gap-2">
-                      <span className="text-slate-400">{Math.round(p.value!)} gr/m³</span>
+                      <span className="text-slate-500 tabular-nums">
+                        {Math.round(p.value!)} gr/m³
+                      </span>
                       <span
                         className={`px-2 py-0.5 rounded-full font-bold text-xs ${level.bgClass}`}
                       >
@@ -245,7 +254,7 @@ export function AirQualityDetail({ aq, timezone, onClose }: Props) {
           </section>
         )}
 
-        <p className="text-xs text-slate-400 text-center pb-1">
+        <p className="text-xs text-slate-500 text-center pb-1">
           {isEn
             ? 'CAMS European Air Quality · Open-Meteo'
             : 'CAMS Calidad del Aire Europea · Open-Meteo'}
