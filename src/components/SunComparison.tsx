@@ -1,0 +1,145 @@
+import { Moon, Sun } from 'lucide-react';
+import { useLanguage } from '../hooks/useLanguage';
+import { BRIGHT_LUX, formatLux, type LightLevel } from '../utils/daylight';
+import { luxBarPct } from '../utils/sunDays';
+import type { SunCompareEntry, SunComparison as Comparison } from '../utils/sunCompare';
+import { fill } from './summary/format';
+
+// "Sun now" block of the comparison panel: where is the light best right now, and how sunny is today.
+
+interface Props {
+  comparison: Comparison;
+  names: Record<string, string>;
+}
+
+type Lang = 'es' | 'en';
+
+const BAR_COLOR: Record<LightLevel, string> = {
+  dark: 'bg-white/25',
+  dim: 'bg-white/50',
+  bright: 'bg-amber-300',
+  very_bright: 'bg-yellow-200',
+};
+const GUIDE_LEFT = `${luxBarPct(BRIGHT_LUX)}%`;
+const decimal = (n: number, lang: Lang) => n.toFixed(1).replace('.', lang === 'es' ? ',' : '.');
+
+function Bar({ entry }: Readonly<{ entry: SunCompareEntry }>) {
+  const { now } = entry;
+  if (now.kind === 'day') {
+    return (
+      <div className="relative h-2 flex-1 rounded-full bg-white/10 overflow-hidden">
+        <div
+          className={`sun-bar-x h-full rounded-full ${BAR_COLOR[now.level]}`}
+          style={{ width: `${luxBarPct(now.lux)}%` }}
+        />
+        <span
+          className="absolute inset-y-0 border-l border-dashed border-white/40"
+          style={{ left: GUIDE_LEFT }}
+        />
+      </div>
+    );
+  }
+  return <div className="flex-1" />;
+}
+
+function NowValue({ entry, lang }: Readonly<{ entry: SunCompareEntry; lang: Lang }>) {
+  const { t } = useLanguage();
+  const { now } = entry;
+  if (now.kind === 'night') {
+    return (
+      <span className="flex items-center justify-end gap-1 text-indigo-200 font-semibold">
+        <Moon size={12} aria-hidden="true" />
+        {t('light.now.night')}
+      </span>
+    );
+  }
+  if (now.kind === 'none') return <span className="text-right text-white/40">—</span>;
+  return (
+    <span className="text-right font-bold tabular-nums">{formatLux(now.lux, lang, false)}</span>
+  );
+}
+
+function SunHours({ hours, lang }: Readonly<{ hours: number | null; lang: Lang }>) {
+  const { t } = useLanguage();
+  if (hours === null) return <span className="text-white/40 text-right">—</span>;
+  return (
+    <span
+      className="flex items-center justify-end gap-1 text-amber-200 tabular-nums"
+      title={fill(t('suncmp.sun_today'), { h: decimal(hours, lang) })}
+    >
+      <Sun size={11} aria-hidden="true" />
+      {decimal(hours, lang)} h
+    </span>
+  );
+}
+
+function Row({
+  entry,
+  name,
+  leader,
+  lang,
+}: Readonly<{ entry: SunCompareEntry; name: string; leader: boolean; lang: Lang }>) {
+  const { t } = useLanguage();
+  const cls = entry.isCurrent ? 'bg-white/10 font-bold' : '';
+  return (
+    <li
+      className={`grid grid-cols-[5.5rem_minmax(0,1fr)_2.5rem_3.25rem] items-center gap-x-2 gap-y-0 rounded-lg px-1.5 py-1 text-[11px] ${cls}`}
+    >
+      <span className="truncate" title={name}>
+        {name}
+      </span>
+      <div className="flex min-w-0 items-center gap-1.5">
+        <Bar entry={entry} />
+      </div>
+      <NowValue entry={entry} lang={lang} />
+      <SunHours hours={entry.sunHours} lang={lang} />
+      {leader && (
+        <span className="col-span-4 justify-self-start pl-1 text-[9px] font-bold uppercase tracking-wide text-amber-300">
+          ★ {t('suncmp.best')}
+        </span>
+      )}
+    </li>
+  );
+}
+
+function srItem(e: SunCompareEntry, name: string, lang: Lang, t: (k: string) => string) {
+  const h = e.sunHours === null ? '?' : decimal(e.sunHours, lang);
+  if (e.now.kind === 'none') return fill(t('suncmp.sr.none'), { n: name });
+  if (e.now.kind === 'night') return fill(t('suncmp.sr.night'), { n: name, h });
+  return fill(t('suncmp.sr.item'), { n: name, v: formatLux(e.now.lux, lang), h });
+}
+
+export function SunComparison({ comparison, names }: Readonly<Props>) {
+  const { language, t } = useLanguage();
+  const list = comparison.entries
+    .map((e) => srItem(e, names[e.id] ?? e.id, language, t))
+    .join('; ');
+  return (
+    <section
+      data-sun-compare
+      className="mb-3 rounded-2xl bg-gradient-to-br from-slate-800 to-indigo-950 p-3 text-white shadow-md"
+    >
+      <p className="sr-only">{fill(t('suncmp.sr'), { list })}</p>
+      <div aria-hidden="true">
+        <div className="mb-1.5 flex items-center justify-between gap-2">
+          <h4 className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider">
+            <Sun size={13} className="text-amber-300" />
+            {t('suncmp.title')}
+          </h4>
+          <span className="text-[9px] text-white/60">{t('suncmp.hint')}</span>
+        </div>
+        <ul className="flex flex-col">
+          {comparison.entries.map((e) => (
+            <Row
+              key={e.id}
+              entry={e}
+              name={names[e.id] ?? e.id}
+              leader={e.id === comparison.leaderId}
+              lang={language}
+            />
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}

@@ -17,6 +17,8 @@ import {
 import { useSeasonalTrends, type SeasonalTrend } from '../hooks/useSeasonalTrends';
 import { classifyAnomaly, getAnomalyClass, getSeasonName } from '../utils/seasonal';
 import { LocationLux } from './LocationLux';
+import { SunComparison } from './SunComparison';
+import { buildSunComparison, SUN_COMPARE_IDS } from '../utils/sunCompare';
 import { SeasonalAttribution } from './SeasonalAttribution';
 
 // All 12 predefined cities — the trend cache covers the active one too, so switching location needs no request
@@ -45,6 +47,7 @@ interface OtherLocationData {
     directRadiation?: number | null;
     diffuseRadiation?: number | null;
     isDay?: boolean | null;
+    sunHours?: number | null;
   } | null;
   error?: boolean;
 }
@@ -69,6 +72,7 @@ const getPressureLevelLabel = (pressure: number, lang: Language) => {
 // eslint-disable-next-line sonarjs/cognitive-complexity
 export function OtherLocations({ currentLocation }: OtherLocationsProps) {
   const [otherLocationsData, setOtherLocationsData] = useState<OtherLocationData[]>([]);
+  const [allData, setAllData] = useState<OtherLocationData[]>([]);
   const [loading, setLoading] = useState(true);
   const { language, t } = useLanguage();
   const { setCurrentLocation } = useLocationContext();
@@ -83,7 +87,7 @@ export function OtherLocations({ currentLocation }: OtherLocationsProps) {
     // Aborted when the active location changes again before the 13 requests finish
     const controller = new AbortController();
     const isMounted = () => !controller.signal.aborted;
-    const CACHE_KEY = 'other_locations_cache_v2';
+    const CACHE_KEY = 'other_locations_cache_v3';
     const CACHE_TTL = 60 * 60 * 1000; // 1 hour
 
     // eslint-disable-next-line sonarjs/cognitive-complexity
@@ -100,6 +104,7 @@ export function OtherLocations({ currentLocation }: OtherLocationsProps) {
               (d) => d.location.id !== currentLocation.id,
             );
             if (isMounted()) {
+              setAllData(data as OtherLocationData[]);
               setOtherLocationsData(filtered);
               setLoading(false);
             }
@@ -113,7 +118,7 @@ export function OtherLocations({ currentLocation }: OtherLocationsProps) {
       const allLocs = PREDEFINED_LOCATIONS.filter((loc) => loc.id !== 'gps');
       const promises = allLocs.map(async (loc) => {
         try {
-          const url = `https://api.open-meteo.com/v1/forecast?latitude=${loc.latitude}&longitude=${loc.longitude}&current=temperature_2m,relative_humidity_2m,weather_code,pressure_msl,wind_speed_10m,direct_radiation,diffuse_radiation,is_day&timezone=auto`;
+          const url = `https://api.open-meteo.com/v1/forecast?latitude=${loc.latitude}&longitude=${loc.longitude}&current=temperature_2m,relative_humidity_2m,weather_code,pressure_msl,wind_speed_10m,direct_radiation,diffuse_radiation,is_day&daily=sunshine_duration&forecast_days=1&timezone=auto`;
           const res = await fetch(url, { signal: controller.signal });
           if (!res.ok) throw new Error('Failed to fetch');
           const data = await res.json();
@@ -129,6 +134,10 @@ export function OtherLocations({ currentLocation }: OtherLocationsProps) {
               directRadiation: data.current.direct_radiation ?? null,
               diffuseRadiation: data.current.diffuse_radiation ?? null,
               isDay: data.current.is_day == null ? null : data.current.is_day === 1,
+              sunHours:
+                data.daily?.sunshine_duration?.[0] == null
+                  ? null
+                  : data.daily.sunshine_duration[0] / 3600,
             },
           };
         } catch {
@@ -151,6 +160,7 @@ export function OtherLocations({ currentLocation }: OtherLocationsProps) {
       }
 
       const filtered = all.filter((d) => d.location.id !== currentLocation.id);
+      setAllData(all);
       setOtherLocationsData(filtered);
       setLoading(false);
     };
@@ -358,6 +368,26 @@ export function OtherLocations({ currentLocation }: OtherLocationsProps) {
     );
   }
 
+  const sunRows = SUN_COMPARE_IDS.map((id) =>
+    allData.find((d) => d.location.id === id),
+  ).flatMap((d) =>
+    d?.weather
+      ? [
+          {
+            id: d.location.id,
+            direct: d.weather.directRadiation,
+            diffuse: d.weather.diffuseRadiation,
+            isDay: d.weather.isDay,
+            sunHours: d.weather.sunHours,
+          },
+        ]
+      : [],
+  );
+  const sunComparison = buildSunComparison(sunRows, currentLocation.id);
+  const sunNames = Object.fromEntries(
+    PREDEFINED_LOCATIONS.map((l) => [l.id, getTranslatedName(l, language)]),
+  );
+
   /* eslint-disable sonarjs/cognitive-complexity */
   return (
     <section className="bg-white/95 backdrop-blur-md rounded-3xl p-4 sm:p-5 shadow-lg text-slate-800 mt-6">
@@ -365,6 +395,8 @@ export function OtherLocations({ currentLocation }: OtherLocationsProps) {
         <Globe className="inline-block mr-2 text-indigo-500" size={18} />
         {language === 'en' ? 'Weather in Other Locations' : 'El Clima en Otras Ubicaciones'}
       </h3>
+
+      {sunComparison && <SunComparison comparison={sunComparison} names={sunNames} />}
 
       {/* Seasonal trend control — no request until the user clicks */}
       <div className="mb-3 rounded-2xl border border-indigo-100 bg-indigo-50/70 p-2.5 flex flex-col gap-1.5">

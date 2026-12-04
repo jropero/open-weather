@@ -461,8 +461,24 @@ html {
   animation: sun-bar-grow 400ms ease-out both;
 }
 
+@keyframes sun-bar-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.sun-bar-x {
+  transform-origin: left;
+  animation: sun-bar-grow-x 500ms ease-out both;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .sun-bar {
+  .sun-bar,
+  .sun-bar-x {
     animation: none;
   }
 }
