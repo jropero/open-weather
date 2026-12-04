@@ -26,7 +26,7 @@ async function openDashboard(page: Page) {
 const alertTiles = (page: Page) =>
   page
     .locator(
-      'button[aria-haspopup="dialog"].rounded-2xl:not([data-rain-strip]):not([data-light-strip]):not([data-urgent])',
+      'button[aria-haspopup="dialog"].rounded-2xl:not([data-rain-strip]):not([data-sun-days]):not([data-urgent])',
     )
     .filter({ hasNotText: /Hoy y mañana:/ });
 
@@ -71,7 +71,7 @@ test('tapping an alert tile opens the Today & Tomorrow dialog', async ({ page })
 test('Today & Tomorrow dialog includes the estimated light row', async ({ page }) => {
   await openDashboard(page);
   test.skip(
-    !(await page.locator('[data-light-strip]').isVisible()),
+    !(await page.locator('[data-sun-days]').isVisible()),
     'No light estimate available right now',
   );
 

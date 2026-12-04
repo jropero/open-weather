@@ -74,7 +74,7 @@ const wm2Of = (h: SummaryHour) =>
   h.directRadiation == null || h.diffuseRadiation == null
     ? null
     : h.directRadiation + h.diffuseRadiation;
-const luxOf = (h: SummaryHour) =>
+export const luxOf = (h: SummaryHour) =>
   estimateLux(h.directRadiation ?? null, h.diffuseRadiation ?? null);
 // Radiation is the mean of the PRECEDING hour, so the hour after sunset can still carry light
 const isDaylight = (h: SummaryHour) => h.isDay === true || (luxOf(h) ?? 0) > 0;

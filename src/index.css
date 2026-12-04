@@ -444,3 +444,25 @@ dialog[open] .summary-stagger > :nth-child(n + 5) { --n: 4; }
 html {
   overscroll-behavior-y: contain;
 }
+
+/* Sun card: bars grow once from the baseline (transform only, no loop) */
+@keyframes sun-bar-grow {
+  from {
+    transform: scaleY(0);
+  }
+
+  to {
+    transform: scaleY(1);
+  }
+}
+
+.sun-bar {
+  transform-origin: bottom;
+  animation: sun-bar-grow 400ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sun-bar {
+    animation: none;
+  }
+}

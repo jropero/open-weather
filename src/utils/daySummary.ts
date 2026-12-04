@@ -456,12 +456,12 @@ function daySky(h: SummaryHour): RainStripHour['sky'] {
   return h.isDay === true ? 'cloud' : null;
 }
 
-function stripSky(h: SummaryHour, kind: RainStripHour['kind']): RainStripHour['sky'] {
+export function stripSky(h: SummaryHour, kind: RainStripHour['kind']): RainStripHour['sky'] {
   if (kind !== null) return null;
   return h.isDay === false ? nightSky(h.cloudCover) : daySky(h);
 }
 
-function stripKind(h: SummaryHour): RainStripHour['kind'] {
+export function stripKind(h: SummaryHour): RainStripHour['kind'] {
   if (!hasPrecip(h) && (h.snowfall ?? 0) <= 0) return null;
   if (isFreezing(h.weatherCode)) return 'freezing';
   return isSnow(h) ? 'snow' : 'rain';

@@ -30,7 +30,7 @@ import { OtherLocations } from './components/OtherLocations';
 import { TodayTomorrowSummary } from './components/TodayTomorrowSummary';
 import { RainStrip } from './components/RainStrip';
 import { HeroCritters } from './components/HeroCritters';
-import { LightStrip } from './components/LightStrip';
+import { SunDaysCard } from './components/SunDaysCard';
 import { HeroIcon } from './components/HeroIcon';
 import { ConditionLine } from './components/ConditionLine';
 import { migraineLevelIndex } from './utils/heroMetrics';
@@ -583,8 +583,14 @@ function WeatherDashboard() {
               onOpenDetails={() => summaryDialogRef.current?.showModal()}
             />
 
-            {/* Outdoor light (lux) over the next daylight block */}
-            <LightStrip hours={data.summaryHours} now={now} timezone={locationTz} />
+            {/* Today & Tomorrow: sunshine per daylight hour, temperature, light verdict */}
+            <SunDaysCard
+              hours={data.summaryHours}
+              daily={data.daily}
+              now={now}
+              timezone={locationTz}
+              onOpenDetails={() => summaryDialogRef.current?.showModal()}
+            />
 
             {/* Shrimp Progress Bar */}
             {Math.floor(Math.max(0, currentThom.value - 15) / 3) > 0 && (

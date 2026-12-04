@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { Cloud, CloudMoon, CloudSun, Moon, Sun } from 'lucide-react';
+import { CloudMoon, CloudSun, Moon, Sun } from 'lucide-react';
+import { SKY_ICON } from './skyIcons';
 import type { SummaryHour } from '../types/weather';
 import { buildTempGeometry, type TempPoint } from '../utils/tempLine';
 import { useLanguage } from '../hooks/useLanguage';
@@ -66,14 +67,6 @@ function Bar({ h }: Readonly<{ h: RainStripHour }>) {
     />
   );
 }
-
-const SKY_ICON = {
-  sun: { Icon: Sun, cls: 'text-amber-300' },
-  partly: { Icon: CloudSun, cls: 'text-amber-300' },
-  cloud: { Icon: Cloud, cls: 'text-slate-200 opacity-70' },
-  moon: { Icon: Moon, cls: 'text-indigo-200' },
-  moon_partly: { Icon: CloudMoon, cls: 'text-indigo-200' },
-};
 
 // Compact (11 px, 12 px row) above the bars; large (16 px) when the icons are the only content
 function SkyMark({ sky, size }: Readonly<{ sky: RainStripHour['sky']; size: number }>) {
