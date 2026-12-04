@@ -8,7 +8,17 @@ import {
 } from '../utils/otherLocations';
 //import type { LocationData } from '../utils/otherLocations';
 import { useLanguage, type Language } from '../hooks/useLanguage';
-import { Globe, Droplets, Gauge, CalendarRange } from 'lucide-react';
+import {
+  AlertTriangle,
+  CalendarRange,
+  Check,
+  CloudSun,
+  Droplets,
+  Gauge,
+  Globe,
+  Thermometer,
+  TreePalm,
+} from 'lucide-react';
 import {
   getWeatherInfo,
   getThomsDiscomfortIndex,
@@ -20,6 +30,10 @@ import { LocationLux } from './LocationLux';
 import { SunComparison } from './SunComparison';
 import { buildSunComparison, SUN_COMPARE_IDS } from '../utils/sunCompare';
 import { SeasonalAttribution } from './SeasonalAttribution';
+import { formatDecimal } from '../utils/format';
+import { Card } from './ui/Card';
+import { CardHeader } from './ui/CardHeader';
+import { PILL_BUTTON } from './ui/tints';
 
 // All 12 predefined cities — the trend cache covers the active one too, so switching location needs no request
 const TREND_LOCATIONS = PREDEFINED_LOCATIONS.filter((loc) => loc.id !== 'gps');
@@ -171,17 +185,18 @@ export function OtherLocations({ currentLocation }: OtherLocationsProps) {
 
   if (loading) {
     return (
-      <section className="bg-white/95 backdrop-blur-md rounded-3xl p-4 sm:p-5 shadow-lg text-slate-800 mt-6">
-        <h3 className="text-sm uppercase tracking-wider mb-2 opacity-70 font-semibold flex items-center">
-          <Globe className="inline-block mr-2 text-indigo-500 animate-pulse" size={18} />
-          {language === 'en' ? 'Other Locations' : 'Otras Ubicaciones'}
-        </h3>
+      <Card tint="indigo">
+        <CardHeader
+          icon={Globe}
+          tint="indigo"
+          title={language === 'en' ? 'Other Locations' : 'Otras Ubicaciones'}
+        />
         <p className="text-sm text-slate-500">
           {language === 'en'
             ? 'Fetching current weather data...'
             : 'Obteniendo datos del clima...'}
         </p>
-      </section>
+      </Card>
     );
   }
 
@@ -276,8 +291,9 @@ export function OtherLocations({ currentLocation }: OtherLocationsProps) {
     }
     if (trend.status === 'error') {
       return (
-        <span className="text-[10px] font-bold text-amber-800">
-          ⚠ {t('seasonal.compact.error')}
+        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-800">
+          <AlertTriangle size={11} aria-hidden="true" />
+          {t('seasonal.compact.error')}
         </span>
       );
     }
@@ -306,9 +322,13 @@ export function OtherLocations({ currentLocation }: OtherLocationsProps) {
           key={variable}
           className={`px-2 py-0.5 rounded-full font-bold leading-tight ${getAnomalyClass(variable, d.level, 'light')}`}
         >
-          <span aria-hidden="true">{variable === 'temperature' ? '🌡' : '💧'}</span>{' '}
+          {variable === 'temperature' ? (
+            <Thermometer size={10} className="mr-0.5 inline" aria-hidden="true" />
+          ) : (
+            <Droplets size={10} className="mr-0.5 inline" aria-hidden="true" />
+          )}
           <span className="sr-only">{t(`seasonal.var.${variable}`)}: </span>
-          {d.value}
+          {language === 'es' ? d.value.replace('.', ',') : d.value}
           {d.unit} {word}
         </span>
       );
@@ -326,8 +346,11 @@ export function OtherLocations({ currentLocation }: OtherLocationsProps) {
           </span>
         </span>
         {partial && (
-          <span className="font-bold text-amber-800" title={t('seasonal.coverage_partial')}>
-            ⚠{' '}
+          <span
+            className="inline-flex items-center gap-0.5 font-bold text-amber-800"
+            title={t('seasonal.coverage_partial')}
+          >
+            <AlertTriangle size={10} aria-hidden="true" />
             {t('seasonal.coverage')
               .replace('{n}', String(season.months.length))
               .replace('{m}', String(season.monthsExpected))}
@@ -355,15 +378,16 @@ export function OtherLocations({ currentLocation }: OtherLocationsProps) {
       <button
         type="button"
         onClick={loadTrends}
-        className="px-3 py-1 rounded-full bg-indigo-600 text-white text-[11px] font-bold shadow-sm hover:bg-indigo-700 transition-colors"
+        className={`rounded-full px-3 py-1 text-[11px] font-bold transition-colors ${PILL_BUTTON.indigo}`}
       >
         {trendButtonLabel}
       </button>
     );
   } else {
     trendControl = (
-      <span className="text-[10px] font-semibold text-slate-600">
-        ✓ {t('seasonal.compact.cached')}
+      <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-500">
+        <Check size={11} aria-hidden="true" className="text-emerald-600" />
+        {t('seasonal.compact.cached')}
       </span>
     );
   }
@@ -390,23 +414,26 @@ export function OtherLocations({ currentLocation }: OtherLocationsProps) {
 
   /* eslint-disable sonarjs/cognitive-complexity */
   return (
-    <section className="bg-white/95 backdrop-blur-md rounded-3xl p-4 sm:p-5 shadow-lg text-slate-800 mt-6">
-      <h3 className="text-sm uppercase tracking-wider mb-4 opacity-70 font-semibold flex items-center">
-        <Globe className="inline-block mr-2 text-indigo-500" size={18} />
-        {language === 'en' ? 'Weather in Other Locations' : 'El Clima en Otras Ubicaciones'}
-      </h3>
+    <Card tint="indigo">
+      <CardHeader
+        icon={Globe}
+        tint="indigo"
+        title={
+          language === 'en' ? 'Weather in Other Locations' : 'El Clima en Otras Ubicaciones'
+        }
+      />
 
       {sunComparison && <SunComparison comparison={sunComparison} names={sunNames} />}
 
       {/* Seasonal trend control — no request until the user clicks */}
-      <div className="mb-3 rounded-2xl border border-indigo-100 bg-indigo-50/70 p-2.5 flex flex-col gap-1.5">
+      <div className="flex flex-col gap-1.5 rounded-xl border border-slate-100 bg-white/70 p-2.5">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <div className="min-w-0">
             <span className="text-xs font-bold text-slate-700 flex items-center gap-1">
-              <CalendarRange size={14} className="text-indigo-500 shrink-0" />
+              <CalendarRange size={14} className="shrink-0 text-indigo-500" />
               {t('seasonal.compact.title')}
             </span>
-            <span className="block text-[10px] text-slate-600">
+            <span className="block text-[10px] font-medium text-slate-500">
               {t('seasonal.compact.hint')}
             </span>
           </div>
@@ -442,8 +469,8 @@ export function OtherLocations({ currentLocation }: OtherLocationsProps) {
                 className="flex items-center gap-0.5"
                 title={language === 'en' ? 'Wind Chill Index' : 'Índice Polar'}
               >
-                <span className="text-sm font-bold text-slate-600 mr-1">
-                  {windChill.value.toFixed(1)}°
+                <span className="mr-1 text-sm font-bold tabular-nums text-slate-600">
+                  {formatDecimal(windChill.value, language)}°
                 </span>
                 {Array.from({ length: 4 }).map((_, idx) => (
                   <span
@@ -456,15 +483,15 @@ export function OtherLocations({ currentLocation }: OtherLocationsProps) {
               </div>
             );
           } else if (activeGambas === 0) {
-            const comfortIcon = weather.temperature >= 20 ? '🏖️' : '🌤️';
+            const ComfortIcon = weather.temperature >= 20 ? TreePalm : CloudSun;
             thermalWidget = (
               <div
                 className="flex items-center gap-1"
                 title={language === 'en' ? 'Comfortable weather' : 'Clima agradable'}
               >
-                <span className="text-xl leading-none">{comfortIcon}</span>
-                <span className="text-[10px] text-slate-500 font-semibold">
-                  {thom.value.toFixed(1)}
+                <ComfortIcon size={18} className="text-amber-500" aria-hidden="true" />
+                <span className="text-[10px] font-semibold tabular-nums text-slate-500">
+                  {formatDecimal(thom.value, language)}
                 </span>
               </div>
             );
@@ -473,8 +500,8 @@ export function OtherLocations({ currentLocation }: OtherLocationsProps) {
               language === 'en' ? "Thom's Discomfort Index" : 'Índice de Incomodidad de Thom';
             thermalWidget = (
               <div className="flex items-center gap-0.5" title={thomTitle}>
-                <span className="text-sm font-bold text-slate-600 mr-1">
-                  {thom.value.toFixed(1)}
+                <span className="mr-1 text-sm font-bold tabular-nums text-slate-600">
+                  {formatDecimal(thom.value, language)}
                 </span>
                 {Array.from({ length: 4 }).map((_, idx) => (
                   <span
@@ -494,7 +521,7 @@ export function OtherLocations({ currentLocation }: OtherLocationsProps) {
               // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- card contains block content; button semantics/layout preserved
               role="button"
               tabIndex={0}
-              className="bg-slate-50 hover:bg-indigo-50/20 border border-slate-100 hover:border-indigo-100 rounded-2xl p-3 flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2 shadow-sm hover:shadow-md transition-all duration-300 hover:-translate-y-0.5 cursor-pointer"
+              className="flex cursor-pointer flex-col justify-between gap-2 rounded-xl border border-slate-100 bg-white/70 p-3 transition-colors duration-300 hover:border-indigo-100 hover:bg-white sm:flex-row sm:flex-wrap sm:items-center"
               onClick={() => setCurrentLocation(location)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') setCurrentLocation(location);
@@ -518,7 +545,7 @@ export function OtherLocations({ currentLocation }: OtherLocationsProps) {
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <span className="text-sm font-extrabold text-slate-800">
+                  <span className="text-sm font-black tabular-nums text-slate-800">
                     {Math.round(weather.temperature)}°
                   </span>
                   <span
@@ -536,11 +563,11 @@ export function OtherLocations({ currentLocation }: OtherLocationsProps) {
                   className="flex items-center gap-1.5"
                   title={language === 'en' ? 'Pressure' : 'Presión'}
                 >
-                  <Gauge size={12} className="text-slate-400" />
-                  <span className="font-bold text-slate-600">
+                  <Gauge size={12} className="text-indigo-400" aria-hidden="true" />
+                  <span className="font-bold tabular-nums text-slate-600">
                     {Math.round(weather.surfacePressure)}{' '}
-                    <span className="text-[8px] text-slate-500 font-semibold">hPa</span>{' '}
-                    <span className="text-[9px] text-slate-500 font-semibold">
+                    <span className="text-[10px] font-bold text-slate-400">hPa</span>{' '}
+                    <span className="text-[10px] font-medium text-slate-400">
                       ({getPressureLevelLabel(weather.surfacePressure, language)})
                     </span>
                   </span>
@@ -550,7 +577,7 @@ export function OtherLocations({ currentLocation }: OtherLocationsProps) {
                     className="flex items-center gap-1.5"
                     title={language === 'en' ? 'Humidity' : 'Humedad'}
                   >
-                    <Droplets size={12} className="text-sky-400" />
+                    <Droplets size={12} className="text-sky-400" aria-hidden="true" />
                     <span className="font-bold text-slate-600">
                       {Math.round(weather.humidity)}%
                     </span>
@@ -574,7 +601,7 @@ export function OtherLocations({ currentLocation }: OtherLocationsProps) {
           );
         })}
       </div>
-    </section>
+    </Card>
   );
   /* eslint-enable sonarjs/cognitive-complexity */
 }

@@ -22,6 +22,7 @@ import AuroraSvg from './components/AuroraSvg';
 import { MapPin, Search, HelpCircle, Cloud } from 'lucide-react';
 import { DailyForecast } from './components/DailyForecast';
 import { FutureForecast } from './components/FutureForecast';
+import { PressureHumidityCard } from './components/PressureHumidityCard';
 import { HistoricalPressure } from './components/HistoricalPressure';
 import { LocationSelector } from './components/LocationSelector';
 import { LanguageProvider } from './context/LanguageContext';
@@ -648,64 +649,12 @@ function WeatherDashboard() {
 
         {/* Pressure/Humidity + Air Quality — 2-column on mobile */}
         <div className="grid grid-cols-2 gap-3">
-          {/* Pressure and Humidity */}
-          <section
-            className={`bg-gradient-to-br from-white to-indigo-50 rounded-2xl p-3 shadow-lg text-slate-800 flex flex-col gap-2 ${!(data.airQuality && data.airQuality.currentAqi !== null) ? 'col-span-2' : ''}`}
-          >
-            <h3 className="text-xs uppercase tracking-widest text-slate-500 font-bold leading-tight">
-              {t('title.pressure_humidity')}
-            </h3>
-
-            <div className="flex flex-col gap-1">
-              <div className="flex items-baseline gap-1">
-                <span className="text-2xl font-black text-slate-900 leading-none">
-                  {Math.round(data.current.surfacePressure)}
-                </span>
-                <span className="text-xs text-slate-400 font-bold uppercase">hPa</span>
-              </div>
-              <div className="relative w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
-                <div className="absolute inset-0 bg-gradient-to-r from-indigo-500 via-emerald-400 to-orange-500 opacity-80" />
-                <div
-                  className="absolute top-0 h-full w-1 bg-slate-900 rounded-full border border-white shadow-sm transition-all duration-1000 ease-out"
-                  style={{
-                    left: `calc(${Math.max(0, Math.min(100, ((Math.round(data.current.surfacePressure) - 980) / 70) * 100))}% - 2px)`,
-                  }}
-                />
-              </div>
-              <div className="flex justify-between text-xs text-slate-400 font-bold">
-                <span>980</span>
-                <span>1050</span>
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-1">
-              <div className="flex items-baseline gap-1">
-                <span className="text-2xl font-black text-slate-900 leading-none">
-                  {Math.round(data.current.humidity)}%
-                </span>
-                <span className="text-xs text-slate-400 font-bold uppercase">
-                  {isEn ? 'RH' : 'HR'}
-                </span>
-              </div>
-              <div className="relative w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
-                <div className="absolute inset-0 bg-gradient-to-r from-orange-400 via-emerald-400 to-blue-600 opacity-80" />
-                <div
-                  className="absolute top-0 h-full w-1 bg-slate-900 rounded-full border border-white shadow-sm transition-all duration-1000 ease-out"
-                  style={{
-                    left: `calc(${Math.max(0, Math.min(100, data.current.humidity))}% - 2px)`,
-                  }}
-                />
-              </div>
-              <div className="flex justify-between text-xs text-slate-400 font-bold">
-                <span>{isEn ? 'Dry' : 'Seco'}</span>
-                <span>{isEn ? 'Wet' : 'Húm.'}</span>
-              </div>
-            </div>
-
-            <p className="text-xs text-slate-500 font-medium leading-tight capitalize">
-              {pressureHumDesc}
-            </p>
-          </section>
+          <PressureHumidityCard
+            pressure={data.current.surfacePressure}
+            humidity={data.current.humidity}
+            description={pressureHumDesc}
+            fullWidth={!(data.airQuality && data.airQuality.currentAqi !== null)}
+          />
 
           {/* Air Quality Card */}
           {data.airQuality && data.airQuality.currentAqi !== null && (

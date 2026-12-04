@@ -11,6 +11,11 @@ import {
   Waves,
   Zap,
 } from 'lucide-react';
+import { Card } from './ui/Card';
+import { CardHeader } from './ui/CardHeader';
+import { Chip, type ChipTone } from './ui/Chip';
+import { Segmented } from './ui/Segmented';
+import { PILL_BUTTON } from './ui/tints';
 import { useLanguage } from '../hooks/useLanguage';
 import { useRhineData } from '../hooks/useRhineData';
 import {
@@ -41,21 +46,19 @@ const FORECAST_HOURS = 48;
 const HOUR_MS = 60 * 60 * 1000;
 const RANGES = [1, 2, 4, 7] as const;
 type RangeDays = (typeof RANGES)[number];
+const RANGE_OPTIONS = RANGES.map((days) => ({ value: days, label: `${days} d` }));
 
 type TFn = (key: string) => string;
 
 const fill = (s: string, vars: Record<string, string | number>) =>
   Object.entries(vars).reduce((acc, [k, v]) => acc.replaceAll(`{${k}}`, String(v)), s);
 
-const card =
-  'bg-gradient-to-br from-white to-sky-50 rounded-2xl p-3.5 shadow-lg text-slate-800 flex flex-col gap-2';
-
-const FLOOD_TONES: Record<FloodLevel, string> = {
-  1: 'bg-emerald-100 text-emerald-700',
-  2: 'bg-yellow-100 text-yellow-800',
-  3: 'bg-orange-100 text-orange-700',
-  4: 'bg-red-100 text-red-700',
-  5: 'bg-purple-100 text-purple-700',
+const FLOOD_TONES: Record<FloodLevel, ChipTone> = {
+  1: 'emerald',
+  2: 'yellow',
+  3: 'orange',
+  4: 'red',
+  5: 'purple',
 };
 
 function formatTime(ms: number, timezone: string, language: 'es' | 'en'): string {
@@ -120,26 +123,12 @@ function RangeTabs({
   t,
 }: Readonly<{ value: RangeDays; onChange: (days: RangeDays) => void; t: TFn }>) {
   return (
-    <fieldset
-      aria-label={t('rhine.range_aria')}
-      className="flex gap-0.5 rounded-full bg-slate-100 p-0.5"
-    >
-      {RANGES.map((days) => (
-        <button
-          key={days}
-          type="button"
-          onClick={() => onChange(days)}
-          aria-pressed={value === days}
-          className={`flex-1 rounded-full py-1 text-[11px] font-bold transition-colors ${
-            value === days
-              ? 'bg-sky-600 text-white shadow-sm'
-              : 'text-slate-500 hover:bg-white/70'
-          }`}
-        >
-          {days} d
-        </button>
-      ))}
-    </fieldset>
+    <Segmented
+      ariaLabel={t('rhine.range_aria')}
+      value={value}
+      onChange={onChange}
+      options={RANGE_OPTIONS}
+    />
   );
 }
 
@@ -216,7 +205,9 @@ function HeroRow({
           <span className="text-3xl font-black leading-none tabular-nums text-slate-900">
             {summary.current.level.toFixed(2)}
           </span>
-          <span className="text-xs font-bold text-slate-400">{t('rhine.unit')}</span>
+          <span className="whitespace-nowrap text-xs font-bold text-slate-400">
+            {t('rhine.unit')}
+          </span>
         </div>
         <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
           <span className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
@@ -282,8 +273,8 @@ function FloodBadge({
   const next = level < 5 ? thresholds.bounds[level - 1] : null;
 
   return (
-    <span
-      className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${FLOOD_TONES[level]}`}
+    <Chip
+      tone={FLOOD_TONES[level]}
       title={
         next === null
           ? undefined
@@ -291,7 +282,7 @@ function FloodBadge({
       }
     >
       {t('rhine.flood')} {level}/5
-    </span>
+    </Chip>
   );
 }
 
@@ -370,11 +361,11 @@ function QualityChip({
   value,
 }: Readonly<{ icon: typeof Droplets; label: string; value: string }>) {
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-slate-50 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">
+    <Chip tone="neutral">
       <Icon size={10} className="text-slate-400" aria-hidden="true" />
       <span>{label}</span>
       <span className="font-bold tabular-nums text-slate-700">{value}</span>
-    </span>
+    </Chip>
   );
 }
 
@@ -563,26 +554,14 @@ export function RhineWidget({ timezone }: Readonly<{ timezone?: string | null }>
   const activeForecast = forecast && forecast.length > 0 ? forecast[0] : null;
 
   return (
-    <section data-rhine-widget className={card}>
-      <header className="flex items-start justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-sky-100 text-sky-600"
-            aria-hidden="true"
-          >
-            <Waves size={16} />
-          </span>
-          <div>
-            <h3 className="text-xs font-bold uppercase leading-tight tracking-widest text-slate-500">
-              {t('rhine.title')}
-            </h3>
-            <p className="text-[11px] font-medium leading-tight text-slate-400">
-              {t('rhine.station')}
-            </p>
-          </div>
-        </div>
-        <SourceLink />
-      </header>
+    <Card data-rhine-widget tint="sky">
+      <CardHeader
+        icon={Waves}
+        tint="sky"
+        title={t('rhine.title')}
+        subtitle={t('rhine.station')}
+        action={<SourceLink />}
+      />
 
       {loading && !level && (
         <div className="flex flex-col gap-2" aria-live="polite">
@@ -598,7 +577,7 @@ export function RhineWidget({ timezone }: Readonly<{ timezone?: string | null }>
           <button
             type="button"
             onClick={refresh}
-            className="inline-flex items-center gap-1 rounded-full bg-sky-100 px-2.5 py-1 font-bold text-sky-700 transition-colors hover:bg-sky-200"
+            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-bold transition-colors ${PILL_BUTTON.sky}`}
           >
             <RefreshCw size={12} aria-hidden="true" />
             {t('rhine.retry')}
@@ -619,6 +598,6 @@ export function RhineWidget({ timezone }: Readonly<{ timezone?: string | null }>
           timezone={tz}
         />
       )}
-    </section>
+    </Card>
   );
 }

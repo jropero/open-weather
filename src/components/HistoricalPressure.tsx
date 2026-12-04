@@ -1,7 +1,10 @@
 import type { ReactNode } from 'react';
+import { AlertTriangle, History } from 'lucide-react';
 import type { HistoricalWeather } from '../types/weather';
 import { getWeatherInfo } from '../utils/weatherCodes';
 import { useLanguage } from '../hooks/useLanguage';
+import { Card } from './ui/Card';
+import { CardHeader } from './ui/CardHeader';
 
 interface HistoricalPressureProps {
   historical: HistoricalWeather[];
@@ -29,7 +32,7 @@ export function HistoricalPressure({
   let histBody: ReactNode;
   if (isHistLoading) {
     histBody = (
-      <div className="flex flex-col items-center justify-center p-6 bg-slate-50/80 rounded-2xl border border-slate-100 text-center gap-2">
+      <div className="flex flex-col items-center justify-center p-6 bg-slate-50/80 rounded-xl border border-slate-100 text-center gap-2">
         <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-indigo-500"></div>
         <p className="text-sm font-semibold text-slate-500">
           {language === 'en'
@@ -40,8 +43,8 @@ export function HistoricalPressure({
     );
   } else if (hasHistError) {
     histBody = (
-      <div className="flex flex-col items-center justify-center p-6 bg-slate-50/80 rounded-2xl border border-slate-100 text-center gap-2">
-        <span className="text-2xl">⚠️</span>
+      <div className="flex flex-col items-center justify-center p-6 bg-slate-50/80 rounded-xl border border-slate-100 text-center gap-2">
+        <AlertTriangle size={22} className="text-amber-500" aria-hidden="true" />
         <p className="text-sm font-semibold text-slate-500">{t('label.info_unavailable')}</p>
       </div>
     );
@@ -56,7 +59,7 @@ export function HistoricalPressure({
       return (
         <div
           key={h.year}
-          className="flex justify-between items-center pb-3 border-b border-slate-200 last:border-0 last:pb-0"
+          className="flex justify-between items-center pb-3 border-b border-slate-200/70 last:border-0 last:pb-0"
         >
           <div className="flex items-center gap-3">
             <HistIcon
@@ -69,10 +72,10 @@ export function HistoricalPressure({
             </span>
           </div>
           <div className="text-right flex flex-col items-end">
-            <span className="text-2xl font-extrabold text-slate-900">
+            <span className="text-2xl font-black tabular-nums text-slate-900">
               {Math.round(h.data.maxTemp)}°C
             </span>
-            <div className="flex gap-2 text-xs opacity-80 mt-1 font-medium">
+            <div className="mt-1 flex gap-2 text-xs font-medium text-slate-500">
               <span>
                 {t('label.humidity')}: {Math.round(h.data.humidity)}%
               </span>
@@ -85,13 +88,11 @@ export function HistoricalPressure({
   }
 
   return (
-    <section className="bg-white/95 backdrop-blur-md rounded-3xl p-6 shadow-lg mt-4 text-slate-800">
-      <h3 className="text-sm uppercase tracking-wider mb-4 opacity-70 font-semibold">
-        {t('title.historical')}
-      </h3>
+    <Card tint="slate">
+      <CardHeader icon={History} tint="slate" title={t('title.historical')} />
 
-      <div className="flex flex-col gap-4">
-        <div className="flex justify-between items-center pb-3 border-b border-slate-200">
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center justify-between border-b border-slate-200/70 pb-3">
           <div className="flex items-center gap-3">
             <CurrentIcon
               size={24}
@@ -101,10 +102,10 @@ export function HistoricalPressure({
             <span className="font-bold">{t('label.today')}</span>
           </div>
           <div className="text-right flex flex-col items-end">
-            <span className="text-2xl font-extrabold text-slate-900">
+            <span className="text-2xl font-black tabular-nums text-slate-900">
               {Math.round(currentTemp)}°C
             </span>
-            <div className="flex gap-2 text-xs opacity-80 mt-1 font-medium">
+            <div className="mt-1 flex gap-2 text-xs font-medium text-slate-500">
               <span>
                 {t('label.humidity')}: {Math.round(currentHumidity)}%
               </span>
@@ -117,6 +118,6 @@ export function HistoricalPressure({
 
         {histBody}
       </div>
-    </section>
+    </Card>
   );
 }

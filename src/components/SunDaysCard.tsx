@@ -9,6 +9,7 @@ import {
   type LightLevel,
 } from '../utils/daylight';
 import { formatClock } from '../utils/heroAlerts';
+import { formatDecimal } from '../utils/format';
 import {
   buildSunDays,
   luxBarPct,
@@ -41,7 +42,6 @@ const MAX_LABELLED_COLUMNS = 12;
 const pad = (h: number) => String(h).padStart(2, '0');
 const fill = (s: string, vars: Record<string, string | number>) =>
   Object.entries(vars).reduce((acc, [k, v]) => acc.replaceAll(`{${k}}`, String(v)), s);
-const decimal = (n: number, lang: Lang) => n.toFixed(1).replace('.', lang === 'es' ? ',' : '.');
 
 function rangesText(l: SunLight, t: TFn): string {
   return l.ranges
@@ -104,7 +104,7 @@ function Header({ day, lang, t }: Readonly<{ day: SunDay; lang: Lang; t: TFn }>)
       {day.sunHours !== null && (
         <span className="flex items-center gap-1 text-sm font-bold tabular-nums">
           <Sun size={14} aria-hidden="true" className="text-amber-300" />
-          {fill(t('sundays.sun'), { n: decimal(day.sunHours, lang) })}
+          {fill(t('sundays.sun'), { n: formatDecimal(day.sunHours, lang) })}
         </span>
       )}
       <Temps day={day} />
@@ -245,7 +245,7 @@ function srText(day: SunDay, lang: Lang, tz: string | null | undefined, t: TFn):
   const sun =
     day.sunHours === null
       ? t('sundays.sr.nosun')
-      : fill(t('sundays.sr.sun'), { n: decimal(day.sunHours, lang) });
+      : fill(t('sundays.sr.sun'), { n: formatDecimal(day.sunHours, lang) });
   const num = (n: number | null) => (n === null ? '–' : Math.round(n));
   return fill(t('sundays.sr'), {
     d: t(`summary.${day.key}`),

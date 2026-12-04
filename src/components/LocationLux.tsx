@@ -39,7 +39,7 @@ export function LocationLux({ direct, diffuse, isDay }: Readonly<Props>) {
     <div className="flex items-center gap-1.5" title={title}>
       <Icon size={12} className={color} aria-hidden="true" />
       <span className="font-bold text-slate-600">
-        {value} <span className="text-[8px] text-slate-500 font-semibold">lux</span>
+        {value} <span className="text-[10px] font-bold text-slate-400">lux</span>
       </span>
     </div>
   );
